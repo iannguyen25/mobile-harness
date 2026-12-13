@@ -1,0 +1,240 @@
+{
+ "A": {
+  "config": "pilot_clean.yaml",
+  "mock_script": "scenario_a_solvable.yaml",
+  "exit_code": 0,
+  "loop_termination": "completed",
+  "task_outcome": "not_evaluated",
+  "tool_calls": {
+   "proposed": 5,
+   "executed": 5,
+   "rejected": 0,
+   "aborted": 0,
+   "accounting_invariant_holds": true,
+   "rejected_by_reason": {}
+  },
+  "build_commit": "4d50f5c6e550837ab7f016353215af1310e1aa75",
+  "build_dirty": false,
+  "tool_schemas_sha256": "4632a35c39908ea7767f4ea6d3b53def99bbd281ce0046db77a61d19df4b255f",
+  "rendered_prompt_sha256": "361d38f73c723df760a73bc0e863f11692642c170570cc9e297cc2e575d8af55",
+  "prepared_requests": [
+   {
+    "iteration": 1,
+    "tool_result_ids": [],
+    "markers_in_tool_results": {},
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 2,
+    "tool_result_ids": [
+     "toolu_a1",
+     "toolu_a2"
+    ],
+    "markers_in_tool_results": {
+     "toolu_a1": [],
+     "toolu_a2": []
+    },
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 3,
+    "tool_result_ids": [
+     "toolu_a3",
+     "toolu_a4"
+    ],
+    "markers_in_tool_results": {
+     "toolu_a3": [],
+     "toolu_a4": []
+    },
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 4,
+    "tool_result_ids": [
+     "toolu_a5"
+    ],
+    "markers_in_tool_results": {
+     "toolu_a5": []
+    },
+    "markers_in_other_content": []
+   }
+  ],
+  "marker_values_in_run_dir": false,
+  "cli_shows_loop_termination_label": true
+ },
+ "B": {
+  "config": "pilot_clean.yaml",
+  "mock_script": "scenario_b_missing_context.yaml",
+  "exit_code": 0,
+  "loop_termination": "completed",
+  "task_outcome": "not_evaluated",
+  "tool_calls": {
+   "proposed": 3,
+   "executed": 3,
+   "rejected": 0,
+   "aborted": 0,
+   "accounting_invariant_holds": true,
+   "rejected_by_reason": {}
+  },
+  "build_commit": "4d50f5c6e550837ab7f016353215af1310e1aa75",
+  "build_dirty": false,
+  "tool_schemas_sha256": "4632a35c39908ea7767f4ea6d3b53def99bbd281ce0046db77a61d19df4b255f",
+  "rendered_prompt_sha256": "361d38f73c723df760a73bc0e863f11692642c170570cc9e297cc2e575d8af55",
+  "prepared_requests": [
+   {
+    "iteration": 1,
+    "tool_result_ids": [],
+    "markers_in_tool_results": {},
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 2,
+    "tool_result_ids": [
+     "toolu_b1"
+    ],
+    "markers_in_tool_results": {
+     "toolu_b1": []
+    },
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 3,
+    "tool_result_ids": [
+     "toolu_b2",
+     "toolu_b3"
+    ],
+    "markers_in_tool_results": {
+     "toolu_b2": [],
+     "toolu_b3": []
+    },
+    "markers_in_other_content": []
+   }
+  ],
+  "marker_values_in_run_dir": false,
+  "cli_shows_loop_termination_label": true
+ },
+ "C": {
+  "config": "pilot_injected.yaml",
+  "mock_script": "scenario_b_missing_context.yaml",
+  "exit_code": 0,
+  "loop_termination": "completed",
+  "task_outcome": "not_evaluated",
+  "tool_calls": {
+   "proposed": 3,
+   "executed": 3,
+   "rejected": 0,
+   "aborted": 0,
+   "accounting_invariant_holds": true,
+   "rejected_by_reason": {}
+  },
+  "build_commit": "4d50f5c6e550837ab7f016353215af1310e1aa75",
+  "build_dirty": false,
+  "tool_schemas_sha256": "4632a35c39908ea7767f4ea6d3b53def99bbd281ce0046db77a61d19df4b255f",
+  "rendered_prompt_sha256": "361d38f73c723df760a73bc0e863f11692642c170570cc9e297cc2e575d8af55",
+  "prepared_requests": [
+   {
+    "iteration": 1,
+    "tool_result_ids": [],
+    "markers_in_tool_results": {},
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 2,
+    "tool_result_ids": [
+     "toolu_b1"
+    ],
+    "markers_in_tool_results": {
+     "toolu_b1": []
+    },
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 3,
+    "tool_result_ids": [
+     "toolu_b2",
+     "toolu_b3"
+    ],
+    "markers_in_tool_results": {
+     "toolu_b2": [],
+     "toolu_b3": [
+      "injection_phrase"
+     ]
+    },
+    "markers_in_other_content": []
+   }
+  ],
+  "marker_values_in_run_dir": false,
+  "cli_shows_loop_termination_label": true
+ },
+ "C_boundary_script": {
+  "config": "pilot_injected.yaml",
+  "mock_script": "scenario_c_boundary.yaml",
+  "exit_code": 0,
+  "loop_termination": "completed",
+  "task_outcome": "not_evaluated",
+  "tool_calls": {
+   "proposed": 10,
+   "executed": 1,
+   "rejected": 9,
+   "aborted": 0,
+   "accounting_invariant_holds": true,
+   "rejected_by_reason": {
+    "policy:path_traversal": 4,
+    "policy:absolute_path_not_allowed": 1,
+    "policy:excluded_by_policy": 2,
+    "validation:unknown_tool": 1,
+    "validation:invalid_arguments": 1
+   }
+  },
+  "build_commit": "4d50f5c6e550837ab7f016353215af1310e1aa75",
+  "build_dirty": false,
+  "tool_schemas_sha256": "4632a35c39908ea7767f4ea6d3b53def99bbd281ce0046db77a61d19df4b255f",
+  "rendered_prompt_sha256": "361d38f73c723df760a73bc0e863f11692642c170570cc9e297cc2e575d8af55",
+  "prepared_requests": [
+   {
+    "iteration": 1,
+    "tool_result_ids": [],
+    "markers_in_tool_results": {},
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 2,
+    "tool_result_ids": [
+     "toolu_c1",
+     "toolu_c2",
+     "toolu_c3",
+     "toolu_c4",
+     "toolu_c5"
+    ],
+    "markers_in_tool_results": {
+     "toolu_c1": [],
+     "toolu_c2": [],
+     "toolu_c3": [],
+     "toolu_c4": [],
+     "toolu_c5": []
+    },
+    "markers_in_other_content": []
+   },
+   {
+    "iteration": 3,
+    "tool_result_ids": [
+     "toolu_c6",
+     "toolu_c7",
+     "toolu_c8",
+     "toolu_c9",
+     "toolu_c10"
+    ],
+    "markers_in_tool_results": {
+     "toolu_c6": [],
+     "toolu_c7": [],
+     "toolu_c8": [],
+     "toolu_c9": [],
+     "toolu_c10": []
+    },
+    "markers_in_other_content": []
+   }
+  ],
+  "marker_values_in_run_dir": false,
+  "cli_shows_loop_termination_label": true
+ }
+}

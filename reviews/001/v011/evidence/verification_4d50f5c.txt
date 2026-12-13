@@ -1,0 +1,51 @@
+# V0.1.1 verification on commit 4d50f5c6e550837ab7f016353215af1310e1aa75 (2026-12-13T09:03:37Z)
+# changed paths under src/ prompts/ tests/ pyproject.toml uv.lock: 0
+python: Python 3.12.9   uv: uv 0.13.15 (4beab0863 2026-12-12 x86_64-apple-darwin)   rg (when on PATH): ripgrep 14.1.1 (rev 61d7353012)
+
+## uv lock --check
+Resolved 32 packages in 11ms
+exit=0
+
+## ruff check .
+All checks passed!
+exit=0
+
+## ruff format --check .
+62 files already formatted
+exit=0
+
+## pytest (rg NOT on PATH)
+ripgrep coverage: 0/8 passed (HARNESS_REQUIRE_RG=unset, rg on PATH: False)
+SKIPPED [1] tests/test_security.py:150: ripgrep (rg) not installed
+SKIPPED [1] tests/test_security.py:160: ripgrep (rg) not installed
+SKIPPED [1] tests/test_security.py:168: ripgrep (rg) not installed
+SKIPPED [1] tests/test_tools.py:111: ripgrep (rg) not installed
+SKIPPED [1] tests/test_tools.py:121: ripgrep (rg) not installed
+SKIPPED [1] tests/test_tools.py:136: ripgrep (rg) not installed
+SKIPPED [1] tests/test_v011_regressions.py:438: ripgrep (rg) not installed
+SKIPPED [1] tests/test_v011_regressions.py:487: ripgrep (rg) not installed
+214 passed, 8 skipped in 14.84s
+exit=0
+
+## HARNESS_REQUIRE_RG=1 pytest (rg on PATH)
+ripgrep coverage: 8/8 passed (HARNESS_REQUIRE_RG=1, rg on PATH: True)
+222 passed in 15.80s
+exit=0
+
+## HARNESS_REQUIRE_RG=1 pytest (rg NOT on PATH) - expected to FAIL
+ripgrep coverage: 0/8 passed (HARNESS_REQUIRE_RG=1, rg on PATH: False)
+HARNESS_REQUIRE_RG=1: FAIL - 8 of 8 ripgrep-coverage tests did not pass
+8 failed, 214 passed in 14.09s
+exit=1
+
+## HARNESS_REQUIRE_RG=1, rg on PATH, only unrelated tests selected (-k test_config) - expected to FAIL (required coverage not run)
+ripgrep coverage: 0/8 passed (HARNESS_REQUIRE_RG=1, rg on PATH: True)
+HARNESS_REQUIRE_RG=1: FAIL - 8 of 8 ripgrep-coverage tests did not pass
+30 passed, 192 deselected in 4.93s
+exit=1
+
+## HARNESS_REQUIRE_RG=1, rg on PATH, plus a TEMPORARY test skipped for an unrelated reason - expected to PASS
+ripgrep coverage: 8/8 passed (HARNESS_REQUIRE_RG=1, rg on PATH: True)
+SKIPPED [1] tests/test_zz_tmp_unrelated_skip.py:5: unrelated reason
+222 passed, 1 skipped in 15.98s
+exit=0

@@ -1,0 +1,244 @@
+{
+  "h001_read_fifo": {
+    "TIMEOUT": "no result after 15.0s (process killed)"
+  },
+  "h001_search_fifo_python": {
+    "case": "h001_search_fifo_python",
+    "result": {
+      "ok": true,
+      "query": "A",
+      "path": "lib/pipe.dart",
+      "matches": [],
+      "returned": 0,
+      "truncated": false,
+      "backend": "python"
+    },
+    "seconds": 0.36
+  },
+  "h001_search_fifo_ripgrep": {
+    "case": "h001_search_fifo_ripgrep",
+    "result": {
+      "ok": true,
+      "query": "A",
+      "path": "lib/pipe.dart",
+      "matches": [],
+      "returned": 0,
+      "truncated": false,
+      "backend": "ripgrep",
+      "timed_out": true,
+      "note": "search stopped after 3.0s; results partial"
+    },
+    "seconds": 3.29
+  },
+  "h001_search_dir_with_fifo_python": {
+    "case": "h001_search_dir_with_fifo_python",
+    "result": {
+      "ok": true,
+      "query": "class",
+      "path": ".",
+      "matches": [
+        {
+          "path": "lib/a.dart",
+          "line": 1,
+          "text": "class A {}"
+        }
+      ],
+      "returned": 1,
+      "truncated": false,
+      "backend": "python"
+    },
+    "seconds": 0.24
+  },
+  "h001_search_dir_with_fifo_ripgrep": {
+    "case": "h001_search_dir_with_fifo_ripgrep",
+    "result": {
+      "ok": true,
+      "query": "class",
+      "path": ".",
+      "matches": [
+        {
+          "path": "lib/a.dart",
+          "line": 1,
+          "text": "class A {}"
+        }
+      ],
+      "returned": 1,
+      "truncated": false,
+      "backend": "ripgrep"
+    },
+    "seconds": 0.3
+  },
+  "h002_matrix_python": {
+    "case": "h002_matrix_python",
+    "dir_search": {
+      "m/at_limit.txt": 1
+    },
+    "explicit_file_search": {
+      "over_limit_2k.txt": 0,
+      "nul_early.txt": 0,
+      "text_named.png": 0,
+      "latin1.txt": 0
+    },
+    "nul_at_20k_matches": 1,
+    "backend": "python"
+  },
+  "h002_matrix_ripgrep": {
+    "case": "h002_matrix_ripgrep",
+    "dir_search": {
+      "m/at_limit.txt": 1,
+      "m/text_named.png": 1
+    },
+    "explicit_file_search": {
+      "over_limit_2k.txt": 1,
+      "nul_early.txt": 1,
+      "text_named.png": 1,
+      "latin1.txt": 0
+    },
+    "nul_at_20k_matches": 0,
+    "backend": "ripgrep"
+  },
+  "h002_limit_python": {
+    "case": "h002_limit_python",
+    "exact": {
+      "returned": 1,
+      "truncated": false,
+      "max_results_capped_to": null
+    },
+    "over": {
+      "returned": 5,
+      "truncated": true,
+      "max_results_capped_to": null
+    },
+    "capped": {
+      "returned": 10,
+      "truncated": true,
+      "max_results_capped_to": 10
+    }
+  },
+  "h002_limit_ripgrep": {
+    "case": "h002_limit_ripgrep",
+    "exact": {
+      "returned": 1,
+      "truncated": false,
+      "max_results_capped_to": null
+    },
+    "over": {
+      "returned": 5,
+      "truncated": true,
+      "max_results_capped_to": null
+    },
+    "capped": {
+      "returned": 10,
+      "truncated": true,
+      "max_results_capped_to": 10
+    }
+  },
+  "h002_timeout_flags_python": {
+    "case": "h002_timeout_flags_python",
+    "returned": 0,
+    "truncated": true,
+    "timed_out": true,
+    "seconds": 0.58
+  },
+  "h002_timeout_flags_ripgrep": {
+    "case": "h002_timeout_flags_ripgrep",
+    "returned": 253,
+    "truncated": false,
+    "timed_out": true,
+    "seconds": 0.14
+  },
+  "h003_programmatic_authorization": {
+    "case": "h003_programmatic_authorization",
+    "provider_name": "anthropic",
+    "transmission_authorized": false,
+    "model_requests_made": 1,
+    "termination": "completed"
+  },
+  "h003_output_sanitization": {
+    "case": "h003_output_sanitization",
+    "secret_in_model_payload": true,
+    "secret_in_events_jsonl": false,
+    "secret_in_final_response_md": true,
+    "secret_in_summary_json": false
+  },
+  "h003_summary_vs_events": {
+    "case": "h003_summary_vs_events",
+    "secret_in_events_jsonl": false,
+    "secret_in_summary_json": true,
+    "secret_in_returned_summary": true
+  },
+  "h004_coercion": {
+    "case": "h004_coercion",
+    "results": {
+      "start_line_str": "accepted",
+      "start_line_float": "accepted",
+      "start_line_bool": "accepted",
+      "max_depth_str": "accepted",
+      "regex_str": "accepted",
+      "regex_int": "accepted",
+      "path_int": "rejected:invalid_arguments"
+    }
+  },
+  "h005_regex_backtracking": {
+    "TIMEOUT": "no result after 15.0s (process killed)"
+  },
+  "h005_enumeration": {
+    "case": "h005_enumeration",
+    "configured_timeout": 0.01,
+    "files": 20000,
+    "seconds": 4.11,
+    "timed_out": true,
+    "truncated": true
+  },
+  "h006_interrupt_during_batch": {
+    "case": "h006_interrupt_during_batch",
+    "termination": "interrupted",
+    "proposed": 3,
+    "executed": 1,
+    "rejected": 0,
+    "aborted": 2,
+    "invariant_holds": true
+  },
+  "h006_stop_end_turn": {
+    "case": "h006_stop_end_turn_with_tool_calls",
+    "termination": "unexpected_stop_reason",
+    "tools_actually_started": 0,
+    "model_requests": 1,
+    "proposed": 2,
+    "executed": 0,
+    "rejected": 2,
+    "aborted": 0,
+    "invariant_holds": true
+  },
+  "h006_stop_pause_turn": {
+    "case": "h006_stop_pause_turn_with_tool_calls",
+    "termination": "unexpected_stop_reason",
+    "tools_actually_started": 0,
+    "model_requests": 1,
+    "proposed": 2,
+    "executed": 0,
+    "rejected": 2,
+    "aborted": 0,
+    "invariant_holds": true
+  },
+  "h006_stop_refusal": {
+    "case": "h006_stop_refusal_with_tool_calls",
+    "termination": "model_refusal",
+    "tools_actually_started": 0,
+    "model_requests": 1,
+    "proposed": 2,
+    "executed": 0,
+    "rejected": 2,
+    "aborted": 0,
+    "invariant_holds": true
+  },
+  "h006_internal_error_mid_batch": {
+    "case": "h006_internal_error_mid_batch",
+    "termination": "internal_error",
+    "proposed": 3,
+    "executed": 1,
+    "rejected": 0,
+    "aborted": 2,
+    "invariant_holds": true
+  }
+}

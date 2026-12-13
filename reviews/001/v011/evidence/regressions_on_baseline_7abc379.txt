@@ -1,0 +1,109 @@
+# tests/test_v011_regressions.py (from 4d50f5c) executed against a copy of the v0.1.0 tree (7abc379), rg on PATH
+# Classification per test: DEFECT-DETECTED = behavioural assertion fails on v0.1.0; NEW-API = fails because a V0.1.1 field/module does not exist; VACUOUS = passes on v0.1.0 for an unrelated reason
+E   AssertionError: assert [{'max_tokens...teps\n', ...}] == []
+tests/test_v011_regressions.py:121: AssertionError: assert [{'max_tokens...teps\n', ...}] == []
+E   AssertionError: assert ['complete'] == []
+tests/test_v011_regressions.py:149: AssertionError: assert ['complete'] == []
+E   AssertionError: assert not [{'run_id': 'r', 'event_id': 'ae73485a1a864e9ba396c23649040b9d', 'seq': 8, 'timestamp': '2026-12-13T09:05:07.299Z', .....run_id': 'r', 'event_id': 'da570b5d0843418f971fc2e41d11cc8c', 'seq': 11, 'time
+tests/test_v011_regressions.py:190: AssertionError: assert not [{'run_id': 'r', 'event_id': 'ae73485a1a864e9ba396c23649040b9d', 'seq': 8, 'timestamp': '2026-12-13T09:05:07.299Z', .....run_id': 'r', 'event_id': 'da570b5d0843418f971
+E   AssertionError: assert not [{'run_id': 'r', 'event_id': 'e6741f0f9a0241ce96bcce0bbe277725', 'seq': 8, 'timestamp': '2026-12-13T09:05:07.331Z', .....run_id': 'r', 'event_id': '11c8bdb173a645d2ac0ed13867159358', 'seq': 11, 'time
+tests/test_v011_regressions.py:190: AssertionError: assert not [{'run_id': 'r', 'event_id': 'e6741f0f9a0241ce96bcce0bbe277725', 'seq': 8, 'timestamp': '2026-12-13T09:05:07.331Z', .....run_id': 'r', 'event_id': '11c8bdb173a645d2ac0
+E   AssertionError: assert not [{'run_id': 'r', 'event_id': 'fb7a81acaf454fd2a3daaf2482c17d39', 'seq': 8, 'timestamp': '2026-12-13T09:05:07.364Z', .....run_id': 'r', 'event_id': '4fb3ade9bdc84f22a971c838e128b4bd', 'seq': 11, 'time
+tests/test_v011_regressions.py:190: AssertionError: assert not [{'run_id': 'r', 'event_id': 'fb7a81acaf454fd2a3daaf2482c17d39', 'seq': 8, 'timestamp': '2026-12-13T09:05:07.364Z', .....run_id': 'r', 'event_id': '4fb3ade9bdc84f22a97
+E   assert (0, 0, 0) == (2, 0, 2)
+tests/test_v011_regressions.py:194: assert (0, 0, 0) == (2, 0, 2)
+E   AssertionError: assert not [{'run_id': 'r', 'event_id': '8baeb339c39a4ab8b004a1023d49c89d', 'seq': 7, 'timestamp': '2026-12-13T09:05:07.426Z', ...}]
+tests/test_v011_regressions.py:208: AssertionError: assert not [{'run_id': 'r', 'event_id': '8baeb339c39a4ab8b004a1023d49c89d', 'seq': 7, 'timestamp': '2026-12-13T09:05:07.426Z', ...}]
+E   AssertionError: assert not [{'run_id': 'r', 'event_id': 'dcf9e3044dcb4e76893bf4f574ba45fc', 'seq': 7, 'timestamp': '2026-12-13T09:05:07.467Z', ...}]
+tests/test_v011_regressions.py:208: AssertionError: assert not [{'run_id': 'r', 'event_id': 'dcf9e3044dcb4e76893bf4f574ba45fc', 'seq': 7, 'timestamp': '2026-12-13T09:05:07.467Z', ...}]
+E   AssertionError: assert {} == {'response_state:refusal': 1}
+tests/test_v011_regressions.py:210: AssertionError: assert {} == {'response_state:refusal': 1}
+E   assert (None, None, None) == (2, 1, 1)
+tests/test_v011_regressions.py:239: assert (None, None, None) == (2, 1, 1)
+E   assert (3, 1, None, None) == (3, 1, 2, 2)
+tests/test_v011_regressions.py:266: assert (3, 1, None, None) == (3, 1, 2, 2)
+E   AssertionError: assert [] == [[], ['t1', 't2']]
+tests/test_v011_regressions.py:287: AssertionError: assert [] == [[], ['t1', 't2']]
+E   ImportError: cannot import name 'PreparedRequest' from 'harness.providers' (src/harness/providers/__init__.py)
+tests/test_v011_regressions.py:297: ImportError: cannot import name 'PreparedRequest' from 'harness.providers' (src/harness/providers/__init__.py)
+E   harness.config.ConfigError: invalid configuration:
+src/harness/config.py:193: harness.config.ConfigError: invalid configuration:
+E   harness.config.ConfigError: invalid configuration:
+src/harness/config.py:193: harness.config.ConfigError: invalid configuration:
+E   FileNotFoundError: [Errno 2] No such file or directory: '
+/usr/local/Cellar/python@3.12/3.12.9/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py:1013: FileNotFoundError: [Errno 2] No such file or directory: '
+E   ModuleNotFoundError: No module named 'harness.provenance'
+tests/test_v011_regressions.py:429: ModuleNotFoundError: No module named 'harness.provenance'
+E   KeyError: 'search_backend_version'
+tests/test_v011_regressions.py:443: KeyError: 'search_backend_version'
+E   KeyError: 'task_outcome'
+tests/test_v011_regressions.py:461: KeyError: 'task_outcome'
+E   KeyError: 'task_outcome'
+tests/test_v011_regressions.py:461: KeyError: 'task_outcome'
+E   AssertionError: assert 'loop termination' in '╭────────── Tasco Engineering Harness v0.1.0 ───────────╮\n│ run 20261213T090508Z-7265f9e2                         │\...lders/km/g3y5gtgs5ydg0tyybr_059… │\n└───────────────────────
+tests/test_v011_regressions.py:480: AssertionError: assert 'loop termination' in '╭────────── Tasco Engineering Harness v0.1.0 ───────────╮\n│ run 20261213T090508Z-7265f9e2                         │\...lders/km/g3y5gtgs5ydg0tyybr_
+E   assert 1 == 0
+tests/test_v011_regressions.py:496: assert 1 == 0
+PASSED tests/test_v011_regressions.py::test_explicitly_local_mock_provider_runs_without_authorization
+PASSED tests/test_v011_regressions.py::test_authorized_external_provider_sends_requests
+PASSED tests/test_v011_regressions.py::test_no_marker_fields_without_configured_markers
+PASSED tests/test_v011_regressions.py::test_invalid_marker_config_is_rejected_without_echoing_values[markers0]
+PASSED tests/test_v011_regressions.py::test_invalid_marker_config_is_rejected_without_echoing_values[markers1]
+PASSED tests/test_v011_regressions.py::test_invalid_marker_config_is_rejected_without_echoing_values[markers2]
+PASSED tests/test_v011_regressions.py::test_invalid_marker_config_is_rejected_without_echoing_values[markers3]
+PASSED tests/test_v011_regressions.py::test_invalid_marker_config_is_rejected_without_echoing_values[markers4]
+FAILED tests/test_v011_regressions.py::test_core_refuses_external_provider_without_authorization
+FAILED tests/test_v011_regressions.py::test_provider_without_declaration_is_treated_as_external
+FAILED tests/test_v011_regressions.py::test_loop_never_executes_tools_outside_tool_use[end_turn-unexpected_stop_reason]
+FAILED tests/test_v011_regressions.py::test_loop_never_executes_tools_outside_tool_use[pause_turn-unexpected_stop_reason]
+FAILED tests/test_v011_regressions.py::test_loop_never_executes_tools_outside_tool_use[some_future_reason-unexpected_stop_reason]
+FAILED tests/test_v011_regressions.py::test_loop_never_executes_tools_outside_tool_use[refusal-model_refusal]
+FAILED tests/test_v011_regressions.py::test_adapter_path_never_executes_tools_outside_tool_use[end_turn]
+FAILED tests/test_v011_regressions.py::test_adapter_path_never_executes_tools_outside_tool_use[some_future_reason]
+FAILED tests/test_v011_regressions.py::test_adapter_path_never_executes_tools_outside_tool_use[refusal]
+FAILED tests/test_v011_regressions.py::test_interrupt_during_execution_is_accounted_as_aborted
+FAILED tests/test_v011_regressions.py::test_internal_error_during_authorization_is_accounted_as_aborted
+FAILED tests/test_v011_regressions.py::test_tool_result_ids_and_attempts_reference_the_prepared_request
+FAILED tests/test_v011_regressions.py::test_tool_result_ids_reflect_the_provider_payload_not_loop_state
+FAILED tests/test_v011_regressions.py::test_marker_beyond_trace_truncation_is_observed
+FAILED tests/test_v011_regressions.py::test_marker_sources_are_distinguished
+FAILED tests/test_v011_regressions.py::test_build_and_schema_provenance_is_recorded
+FAILED tests/test_v011_regressions.py::test_schema_hash_is_stable_and_sensitive_to_descriptions
+FAILED tests/test_v011_regressions.py::test_ripgrep_version_is_recorded[ripgrep]
+FAILED tests/test_v011_regressions.py::test_task_outcome_is_never_inferred_from_termination[steps0-completed]
+FAILED tests/test_v011_regressions.py::test_task_outcome_is_never_inferred_from_termination[steps1-empty_response]
+FAILED tests/test_v011_regressions.py::test_cli_labels_loop_termination_and_task_outcome
+FAILED tests/test_v011_regressions.py::test_non_utf8_match_is_not_counted_as_policy_drop[ripgrep]
+
+# ---------------------------------------------------------------------------------------------
+# Classification (written after inspecting each failure's first failing assertion above)
+# Totals on v0.1.0: 22 failed, 8 passed (rg on PATH). On 4d50f5c: all 30 pass.
+#
+# DEFECT-DETECTED (behavioural assertion fails on v0.1.0) - 10
+#   test_core_refuses_external_provider_without_authorization       request reached the transport (HARNESS-003a)
+#   test_provider_without_declaration_is_treated_as_external        provider.complete() was called (HARNESS-003a)
+#   test_loop_never_executes_tools_outside_tool_use[end_turn|pause_turn|some_future_reason]   tool_execution_started present (HARNESS-006)
+#   test_adapter_path_never_executes_tools_outside_tool_use[end_turn|some_future_reason]      tool_execution_started present (HARNESS-006, round 3)
+#   test_interrupt_during_execution_is_accounted_as_aborted         proposed 3 = executed 1 + rejected 0; no aborted (HARNESS-006)
+#   test_internal_error_during_authorization_is_accounted_as_aborted  same (HARNESS-006)
+#   test_non_utf8_match_is_not_counted_as_policy_drop[ripgrep]      dropped_by_policy_recheck == 1 (N1)
+#
+# ACCOUNTING-VISIBILITY CHANGE (v0.1.0 was safe, i.e. no execution, but recorded nothing) - 2
+#   test_loop_never_executes_tools_outside_tool_use[refusal]        v0.1.0: calls in a refusal turn not proposed/rejected (0,0,0)
+#   test_adapter_path_never_executes_tools_outside_tool_use[refusal]  v0.1.0: rejected_by_reason {}
+#
+# NEW-API (fails because a V0.1.1 field/module/event does not exist; detects absence, not a defect) - 10
+#   test_tool_result_ids_and_attempts_reference_the_prepared_request   no model_request_prepared events
+#   test_tool_result_ids_reflect_the_provider_payload_not_loop_state   ImportError PreparedRequest
+#   test_marker_beyond_trace_truncation_is_observed, test_marker_sources_are_distinguished   ConfigError (tracing.markers unknown)
+#   test_build_and_schema_provenance_is_recorded                     tool_schemas.json missing
+#   test_schema_hash_is_stable_and_sensitive_to_descriptions         harness.provenance missing
+#   test_ripgrep_version_is_recorded[ripgrep]                        KeyError search_backend_version
+#   test_task_outcome_is_never_inferred_from_termination[x2]         KeyError task_outcome (HARNESS-007)
+#   test_cli_labels_loop_termination_and_task_outcome                CLI output lacks "loop termination" (HARNESS-007)
+#
+# PASS ON v0.1.0 - 8
+#   positive controls (behaviour that must be preserved): test_explicitly_local_mock_provider_runs_without_authorization,
+#     test_authorized_external_provider_sends_requests
+#   VACUOUS on v0.1.0: test_no_marker_fields_without_configured_markers (no such fields exist);
+#     test_invalid_marker_config_is_rejected_without_echoing_values[x5] (v0.1.0 rejects the unknown key `markers` outright)
