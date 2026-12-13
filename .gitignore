@@ -1,0 +1,20 @@
+# Python / tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+!fixtures/**/build/
+
+# Local secrets and real-repository configs
+.env
+!fixtures/synthetic_flutter_repo/.env
+configs/workspace.yaml
+configs/*.local.yaml
+
+# Run output (examples/ keeps curated sanitized traces)
+runs/*
+!runs/.gitkeep

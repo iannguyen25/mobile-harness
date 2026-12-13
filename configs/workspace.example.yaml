@@ -1,0 +1,36 @@
+# Example workspace config for a REAL repository. Copy to configs/workspace.yaml (git-ignored)
+# and edit. Contains no credentials; the API key is read from ANTHROPIC_API_KEY.
+project:
+  name: TASCO AUTO
+  type: flutter_package
+
+repository:
+  path: /path/to/tasco_auto_core_v2   # placeholder: absolute path, or relative to this file
+  access: read_only
+  classification: proprietary         # synthetic | proprietary (required)
+
+agent:
+  provider: anthropic
+  model: ${ANTHROPIC_MODEL}
+  max_steps: 20
+  max_tool_calls: 40
+  max_output_tokens_per_request: 4096
+  max_total_tokens: 100000
+  request_timeout_seconds: 120
+  max_retries: 2
+  retry_base_delay_seconds: 1.0
+  effort: medium                      # low | medium | high | xhigh | max, or omit
+
+tools:
+  max_file_size_kb: 256
+  max_read_lines: 400
+  max_search_results: 100
+  timeout_seconds: 15
+  max_list_entries: 200
+  max_list_depth: 4
+  extra_excluded_patterns: []
+
+tracing:
+  enabled: true
+  output_directory: runs
+  store_source_content: false

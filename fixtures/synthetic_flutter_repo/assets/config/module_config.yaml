@@ -1,0 +1,7 @@
+# Synthetic configuration (no real endpoints)
+base_url:
+  dev: https://dev.api.example.invalid
+  staging: https://staging.api.example.invalid
+  production: https://api.example.invalid
+notification:
+  channel_id: synthetic_module_default

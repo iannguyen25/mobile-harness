@@ -1,0 +1,64 @@
+{
+  "run_id": "20261213T073042Z-2942df17",
+  "harness_version": "0.1.0",
+  "started_at": "2026-12-13T07:30:42+00:00",
+  "duration_seconds": 0.087,
+  "termination_reason": "completed",
+  "termination_detail": "",
+  "provider": "mock",
+  "model_configured": "mock-scripted",
+  "models_reported": [
+    "mock-scripted"
+  ],
+  "prompt": {
+    "id": "code-investigation-system",
+    "version": "0.1.0",
+    "template_sha256": "3eea80efa21f53ba0e91ede079a252d525c2038b678bc828c25dd9352bf05a38",
+    "rendered_sha256": "7f6eb69b9e5ab9b71dd896bed6ff98670ed17d1e035aaaea83c3bda5b7044772"
+  },
+  "config_sha256": "c49a31a2fb528650324bfb89a88beaff801c01d9766990289eeba30549dc3bd4",
+  "exclusion_policy_version": "2026-12-13.1",
+  "repository": {
+    "project": "TASCO AUTO (synthetic fixture)",
+    "classification": "synthetic",
+    "revision": {
+      "available": false,
+      "reason": "not a git work tree or no commits"
+    }
+  },
+  "transmission_authorized": true,
+  "search_backend": "python",
+  "model_turns": 4,
+  "model_requests": 4,
+  "model_request_retries": 0,
+  "tool_calls": {
+    "proposed": 5,
+    "executed": 5,
+    "rejected": 0,
+    "failed": 0,
+    "rejected_by_reason": {},
+    "proposed_by_tool": {
+      "search_code": 1,
+      "list_files": 1,
+      "read_file": 3
+    },
+    "executed_by_tool": {
+      "search_code": 1,
+      "list_files": 1,
+      "read_file": 3
+    }
+  },
+  "tokens": {
+    "input": 15100,
+    "output": 970,
+    "cache_creation_input": 0,
+    "cache_read_input": 0,
+    "total_counted_against_budget": 16070,
+    "budget": 100000,
+    "source": "mock_scripted",
+    "responses_without_usage": 0
+  },
+  "cost": "not computed (no pricing data in harness)",
+  "final_response_path": "runs/20261213T073042Z-2942df17/final_response.md",
+  "events_path": "runs/20261213T073042Z-2942df17/events.jsonl"
+}

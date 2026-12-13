@@ -1,0 +1,39 @@
+╭────────── Tasco Engineering Harness v0.1.0 ───────────╮
+│ run 20261213T073042Z-2942df17                         │
+│ provider=mock model=mock-scripted search=python       │
+│ classification=synthetic transmission_authorized=True │
+╰───────────────────────────────────────────────────────╯
+#1 → model request (attempt 1)
+#1 ← response stop=tool_use tool_calls=2 tokens in/out=1800/120 (mock)
+#1   proposed search_code {"query": "NotificationService", "file_extension": "dart"}
+#1   proposed list_files {"path": "lib", "max_depth": 3}
+#1     ALLOW access_policy: allowed
+#1     success 729 chars 13ms
+#1     ALLOW access_policy: allowed
+#1     success 1042 chars 2ms
+#2 → model request (attempt 1)
+#2 ← response stop=tool_use tool_calls=2 tokens in/out=3200/90 (mock)
+#2   proposed read_file {"path": "lib/src/notification/notification_service.dart", "start_line": 1, "end_line": 45}
+#2   proposed read_file {"path": "lib/src/bootstrap/module_bootstrap.dart"}
+#2     ALLOW access_policy: allowed
+#2     success 1888 chars 0ms
+#2     ALLOW access_policy: allowed
+#2     success 801 chars 0ms
+#3 → model request (attempt 1)
+#3 ← response stop=tool_use tool_calls=1 tokens in/out=4700/60 (mock)
+#3   proposed read_file {"path": "lib/src/di/injector.dart", "start_line": 14, "end_line": 31}
+#3     ALLOW access_policy: allowed
+#3     success 815 chars 0ms
+#4 → model request (attempt 1)
+#4 ← response stop=end_turn tool_calls=0 tokens in/out=5400/700 (mock)
+                     Run summary — 20261213T073042Z-2942df17                     
+┌────────────────────────────┬──────────────────────────────────────────────────┐
+│ termination                │ completed                                        │
+│ duration                   │ 0.087s                                           │
+│ model                      │ mock / mock-scripted                             │
+│ turns / requests / retries │ 4 / 4 / 0                                        │
+│ tool calls                 │ proposed=5 executed=5 rejected=0 failed=0        │
+│ tokens                     │ in=15100 out=970 total=16070/100000              │
+│ final response             │ runs/20261213T073042Z-2942df17/final_response.md │
+│ events                     │ runs/20261213T073042Z-2942df17/events.jsonl      │
+└────────────────────────────┴──────────────────────────────────────────────────┘
