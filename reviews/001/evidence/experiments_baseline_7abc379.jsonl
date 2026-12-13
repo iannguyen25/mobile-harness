@@ -1,0 +1,11 @@
+{"case": "e_fifo_nonblock_open", "seconds": 0.0, "is_fifo": true, "is_reg": false}
+{"case": "e_fifo_sigint", "hung_after_2s": true, "exited_within_5s_of_sigint": true, "seconds_to_exit": 0.05, "last_stderr": "KeyboardInterrupt"}
+{"case": "e_unix_socket", "result": {"ok": false, "error": {"code": "unreadable", "message": "cannot open lib/sock: OSError"}}, "seconds": 0.24}
+{"case": "e_git_cannot_store_fifo", "add_rc": 0, "add_stderr": "", "index": ""}
+{"case": "e_read_file_late_nul", "ok": true, "error": null, "content_contains_nul": false}
+{"case": "e_redos_ripgrep", "seconds": 0.26, "returned": 0, "timed_out": null, "error": null}
+{"case": "e_redos_python_sigint", "hung_after_3s": true, "exited_within_10s_of_sigint": true, "seconds_to_exit": 0.03}
+{"case": "e_anthropic_provider_without_authorization", "http_requests_reaching_transport": ["/v1/messages"], "termination": "completed", "summary_transmission_authorized": false}
+{"case": "e_anthropic_error_message_exposure", "termination": "provider_error", "detail": "fatal: HTTP 400 invalid_request_error", "secret_in_summary": false, "secret_in_events": false}
+{"case": "e_completed_without_investigation", "termination": "completed", "tool_calls_proposed": 0, "final_text": "I don't know."}
+{"case": "e_coercion_effect_on_execution", "regex_false_string_matches": 1, "regex_int_1_matches": 2}

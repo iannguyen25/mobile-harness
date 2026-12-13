@@ -1,0 +1,6 @@
+rg: ripgrep 14.1.1 (rev 61d7353012)
+python: Python 3.12.9
+os: Darwin 25.6.0 x86_64
+commit: 7abc379ca06029905ac0af9eb118c26811e60eed
+pytest without rg on PATH: 182 passed, 6 skipped in 11.35s
+pytest with rg on PATH: 188 passed in 10.33s
