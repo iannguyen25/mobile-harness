@@ -12,6 +12,7 @@ build/
 # Local secrets and real-repository configs
 .env
 !fixtures/synthetic_flutter_repo/.env
+!fixtures/synthetic_flutter_repo_clean/.env
 configs/workspace.yaml
 configs/*.local.yaml
 

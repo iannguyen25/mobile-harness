@@ -1,16 +1,24 @@
 """Manual agent loop.
 
-    task -> context -> [budget check -> model request (bounded retries) -> response
-            -> for each proposed tool call, in order:
-                 proposed -> validate -> authorize -> execute | reject
-            -> tool results (one user message, same order, matched by tool_use_id)] * N
+    task -> [transmission check] -> context
+         -> [budget check -> prepare request -> attempts (bounded retries) -> accepted response
+             -> if stop_reason == tool_use: for each proposed call, in order:
+                    proposed -> validate -> authorize -> execute | reject
+                else: every proposed call is rejected (never executed) and the run stops
+             -> tool results (one user message, same order, matched by tool_use_id)] * N
          -> final response -> summary
 
 Invariants:
-  - A tool is executed only after validate() succeeded AND authorize() allowed it.
+  - A provider that does not declare `transmits_externally = False` is only used when the
+    operator authorized transmission (`transmission_authorized=True`). Checked here, in the
+    core, before any context is built or request prepared, not only in the CLI.
+  - A tool is executed only if the response's stop_reason is `tool_use`, validate() succeeded
+    AND authorize() allowed it.
   - Every tool_use id in an assistant turn gets exactly one tool_result in the next user
     turn, in the same order. If the run must stop before results are sent, no further
     model request is made (so a dangling tool_use is never sent to the API).
+  - For finalised runs (run_completed written): proposed = executed + rejected + aborted.
+    A process killed abruptly (SIGKILL, crash, power loss) leaves an incomplete trace.
   - The loop is bounded by max_steps (model turns), max_tool_calls (proposed calls) and
     max_total_tokens. Retries are bounded by agent.max_retries per turn.
   - Assistant content is appended back verbatim (append-only history).
@@ -26,24 +34,36 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from harness import HARNESS_VERSION
-from harness.agent.session import RejectionCategory, SessionState, TerminationReason
+from harness.agent.delivery import analyze_prepared
+from harness.agent.session import (
+    TASK_OUTCOME_NOT_EVALUATED,
+    RejectionCategory,
+    SessionState,
+    TerminationReason,
+)
 from harness.config import WorkspaceConfig
 from harness.context import DEFAULT_PROMPT_PATH, BuiltContext, build_context
 from harness.policy.exclusions import EXCLUSION_POLICY_VERSION
+from harness.provenance import build_provenance, canonical_sha256
 from harness.providers import (
     LLMProvider,
     ModelRequest,
     ModelResponse,
+    PreparedRequest,
     ProviderError,
     StopReason,
     ToolCall,
+    provider_transmits_externally,
 )
 from harness.tools import ToolRegistry, ToolResult, ValidationFailure
 from harness.tracing import EventType, TraceRecorder
 from harness.tracing.repo_info import repository_revision
 
 CHARS_PER_TOKEN_ESTIMATE = 4  # crude, labelled as an estimate wherever it is used
+TERMINATION_SEMANTICS = (
+    "termination_reason describes how the agent loop ended; it is not an evaluation of the "
+    "investigation's correctness (task_outcome)"
+)
 
 
 @dataclass(frozen=True)
@@ -94,11 +114,18 @@ class Agent:
         revision: dict[str, Any] = {"available": False, "reason": "not recorded"}
         if self._record_repo_revision:
             revision = repository_revision(self.config.repository.path)
+        provenance = build_provenance()
+        tool_schemas = self.registry.api_schemas()  # frozen for the whole run
+        tool_schemas_sha256 = canonical_sha256(tool_schemas)
+        tool_schemas_path = self.recorder.write_json("tool_schemas.json", {"tools": tool_schemas})
+        external = provider_transmits_externally(self.provider)
 
         self.recorder.emit(
             EventType.RUN_STARTED,
-            harness_version=HARNESS_VERSION,
+            harness_version=provenance["harness_version"],
+            build=provenance,
             provider=self.provider.name,
+            provider_transmits_externally=external,
             model=self.provider.model,
             config_sha256=self.config.fingerprint(),
             project=self.config.project.name,
@@ -107,6 +134,9 @@ class Agent:
             transmission_authorized=self.transmission_authorized,
             exclusion_policy_version=EXCLUSION_POLICY_VERSION,
             search_backend=self.registry.search_backend(),
+            search_backend_version=self.registry.search_backend_version(),
+            tool_schemas_sha256=tool_schemas_sha256,
+            marker_ids=sorted(self.config.tracing.markers),
             limits={
                 "max_steps": self.config.agent.max_steps,
                 "max_tool_calls": self.config.agent.max_tool_calls,
@@ -117,6 +147,17 @@ class Agent:
             },
         )
         try:
+            if external and not self.transmission_authorized:
+                self.recorder.emit(
+                    EventType.ERROR_ENCOUNTERED, stage="transmission_authorization",
+                    error_type="TransmissionNotAuthorized",
+                    message=f"provider '{self.provider.name}' transmits externally and "
+                    "transmission was not authorized; no request was prepared",
+                )  # fmt: skip
+                raise _Stop(
+                    TerminationReason.TRANSMISSION_NOT_AUTHORIZED,
+                    f"provider '{self.provider.name}' requires transmission_authorized=True",
+                )
             context = build_context(self.config, task, self.prompt_path)
             state.messages = list(context.messages)
             self.recorder.emit(
@@ -129,7 +170,7 @@ class Agent:
                 task=task,
                 tools=self.registry.names,
             )
-            self._loop(state, context)
+            self._loop(state, context, tool_schemas)
         except _Stop as stop:
             state.termination_reason = stop.reason
             state.termination_detail = stop.detail
@@ -143,6 +184,7 @@ class Agent:
                 EventType.ERROR_ENCOUNTERED, stage="internal", error_type=type(exc).__name__,
                 message=str(exc),
             )  # fmt: skip
+        self._abort_pending(state)
 
         assert state.termination_reason is not None  # noqa: S101 - type narrowing
         duration = time.monotonic() - started
@@ -150,16 +192,22 @@ class Agent:
         if state.final_text is not None:
             final_path = self.recorder.write_text("final_response.md", state.final_text)
 
-        summary = self._summary(state, context, revision, started_wall, duration, final_path)
+        summary = self._summary(
+            state, context, revision, started_wall, duration, final_path, provenance,
+            tool_schemas_sha256, tool_schemas_path,
+        )  # fmt: skip
         self.recorder.emit(
             EventType.RUN_COMPLETED,
             termination_reason=state.termination_reason.value,
             termination_detail=state.termination_detail,
+            task_outcome=TASK_OUTCOME_NOT_EVALUATED,
             duration_seconds=round(duration, 3),
             steps=state.steps,
             tool_calls_proposed=state.tool_calls_proposed,
             tool_calls_executed=state.tool_calls_executed,
             tool_calls_rejected=state.tool_calls_rejected,
+            tool_calls_aborted=state.tool_calls_aborted,
+            accounting_invariant_holds=state.accounting_invariant_holds,
             input_tokens=state.input_tokens,
             output_tokens=state.output_tokens,
         )
@@ -175,9 +223,10 @@ class Agent:
 
     # ------------------------------------------------------------------ loop
 
-    def _loop(self, state: SessionState, context: BuiltContext) -> None:
+    def _loop(
+        self, state: SessionState, context: BuiltContext, tools: list[dict[str, Any]]
+    ) -> None:
         cfg = self.config.agent
-        tools = self.registry.api_schemas()  # frozen for the whole run
         pending_chars = (
             len(context.system) + len(json.dumps(state.messages)) + len(json.dumps(tools))
         )
@@ -210,7 +259,9 @@ class Agent:
                 tools=tools,
                 max_output_tokens=cfg.max_output_tokens_per_request,
             )
-            response = self._request_with_retries(state, request)
+            prepared = self.provider.prepare(request)
+            prepared_seq = self._emit_prepared(state, prepared)
+            response = self._request_with_retries(state, prepared, prepared_seq)
             state.add_usage(response.usage)
             state.models_reported.add(response.model)
             if response.usage.total_input is not None and response.usage.output_tokens is not None:
@@ -219,33 +270,10 @@ class Agent:
                 last_request_tokens += pending_chars // CHARS_PER_TOKEN_ESTIMATE
             state.messages.append({"role": "assistant", "content": response.assistant_content})
 
-            if response.stop_reason == StopReason.REFUSAL:
-                raise _Stop(TerminationReason.MODEL_REFUSAL, response.raw_stop_reason or "")
+            if response.stop_reason != StopReason.TOOL_USE or not response.tool_calls:
+                self._finish_without_tools(state, response)  # always raises _Stop
 
-            if response.stop_reason == StopReason.MAX_TOKENS:
-                # Output was cut off; a trailing tool_use may be incomplete -> never execute it.
-                for call in response.tool_calls:
-                    self._propose(state, call)
-                    self._reject(state, call, RejectionCategory.BUDGET, "output_truncated",
-                                 "model output hit max_tokens; call not executed")  # fmt: skip
-                state.final_text = response.text or None
-                raise _Stop(
-                    TerminationReason.OUTPUT_TRUNCATED,
-                    f"max_output_tokens_per_request={cfg.max_output_tokens_per_request}",
-                )
-
-            if not response.tool_calls:
-                if response.stop_reason != StopReason.END_TURN:
-                    state.final_text = response.text or None
-                    raise _Stop(
-                        TerminationReason.UNEXPECTED_STOP_REASON, response.raw_stop_reason or ""
-                    )
-                if not response.text.strip():
-                    raise _Stop(TerminationReason.EMPTY_RESPONSE, "end_turn without text")
-                state.final_text = response.text
-                raise _Stop(TerminationReason.COMPLETED)
-
-            # ---- tool calls ------------------------------------------------------
+            # ---- tool calls (stop_reason == tool_use) -------------------------------
             for call in response.tool_calls:
                 self._propose(state, call)
 
@@ -267,7 +295,14 @@ class Agent:
                              measurement="api_reported")  # fmt: skip
                 raise _Stop(TerminationReason.TOKEN_BUDGET_EXCEEDED, "api-reported usage")
 
-            results = [self._handle_call(state, call) for call in response.tool_calls]
+            state.batch = list(response.tool_calls)
+            state.batch_finished = set()
+            state.batch_started = set()
+            results = [
+                self._handle_call(state, call, index)
+                for index, call in enumerate(response.tool_calls)
+            ]
+            state.batch = []
             tool_result_blocks = [
                 {
                     "type": "tool_result",
@@ -280,9 +315,65 @@ class Agent:
             state.messages.append({"role": "user", "content": tool_result_blocks})
             pending_chars = sum(len(b["content"]) for b in tool_result_blocks)
 
+    def _finish_without_tools(self, state: SessionState, response: ModelResponse) -> None:
+        """Terminal handling for every response that must not lead to tool execution."""
+        raw = response.raw_stop_reason or ""
+        if response.tool_calls:
+            # Tool calls are only executed for stop_reason == tool_use. Record and reject them.
+            if response.stop_reason == StopReason.MAX_TOKENS:
+                category, code = RejectionCategory.BUDGET, "output_truncated"
+                message = "model output hit max_tokens; call not executed"
+            else:
+                category, code = RejectionCategory.RESPONSE_STATE, raw or "unknown"
+                message = f"tool_use block in a response with stop_reason={raw!r}; not executed"
+            for call in response.tool_calls:
+                self._propose(state, call)
+                self._reject(state, call, category, code, message)
+
+        if response.stop_reason == StopReason.REFUSAL:
+            raise _Stop(TerminationReason.MODEL_REFUSAL, raw)
+        if response.stop_reason == StopReason.MAX_TOKENS:
+            state.final_text = response.text or None
+            raise _Stop(
+                TerminationReason.OUTPUT_TRUNCATED,
+                f"max_output_tokens_per_request={self.config.agent.max_output_tokens_per_request}",
+            )
+        if response.tool_calls:
+            state.final_text = response.text or None
+            raise _Stop(
+                TerminationReason.UNEXPECTED_STOP_REASON,
+                f"{raw} with {len(response.tool_calls)} tool_use block(s)",
+            )
+        if response.stop_reason != StopReason.END_TURN:
+            state.final_text = response.text or None
+            raise _Stop(TerminationReason.UNEXPECTED_STOP_REASON, raw)
+        if not response.text.strip():
+            raise _Stop(TerminationReason.EMPTY_RESPONSE, "end_turn without text")
+        state.final_text = response.text
+        raise _Stop(TerminationReason.COMPLETED)
+
     # ------------------------------------------------------------------ provider
 
-    def _request_with_retries(self, state: SessionState, request: ModelRequest) -> ModelResponse:
+    def _emit_prepared(self, state: SessionState, prepared: PreparedRequest) -> int:
+        evidence = analyze_prepared(prepared.params, self.config.tracing.markers)
+        fields: dict[str, Any] = {
+            "iteration": state.steps,
+            "message_count": len(prepared.params.get("messages") or []),
+            "tool_result_ids": evidence.tool_result_ids,
+            "tool_result_count": len(evidence.tool_result_ids),
+            "tool_result_count_total": evidence.tool_result_count_total,
+        }
+        if self.config.tracing.markers:
+            fields["markers_in_tool_results"] = evidence.markers_in_tool_results
+            fields["markers_in_other_content"] = evidence.markers_in_other_content
+            if evidence.unreadable_tool_results:
+                fields["marker_unreadable_tool_results"] = evidence.unreadable_tool_results
+        event = self.recorder.emit(EventType.MODEL_REQUEST_PREPARED, **fields)
+        return int(event["seq"])
+
+    def _request_with_retries(
+        self, state: SessionState, prepared: PreparedRequest, prepared_seq: int
+    ) -> ModelResponse:
         cfg = self.config.agent
         attempts = cfg.max_retries + 1
         for attempt in range(1, attempts + 1):
@@ -291,13 +382,14 @@ class Agent:
                 EventType.MODEL_REQUEST_STARTED,
                 iteration=state.steps,
                 attempt=attempt,
+                prepared_seq=prepared_seq,
                 model=self.provider.model,
-                message_count=len(request.messages),
-                max_output_tokens=request.max_output_tokens,
+                message_count=len(prepared.request.messages),
+                max_output_tokens=prepared.request.max_output_tokens,
             )
             t0 = time.monotonic()
             try:
-                response = self.provider.complete(request)
+                response = self.provider.complete(prepared)
             except ProviderError as err:
                 retry = err.retryable and attempt < attempts
                 self.recorder.emit(
@@ -305,6 +397,7 @@ class Agent:
                     stage="model_request",
                     iteration=state.steps,
                     attempt=attempt,
+                    prepared_seq=prepared_seq,
                     error_kind=err.kind.value,
                     status=err.status,
                     message=str(err),
@@ -328,6 +421,7 @@ class Agent:
                 EventType.MODEL_RESPONSE_RECEIVED,
                 iteration=state.steps,
                 attempt=attempt,
+                prepared_seq=prepared_seq,
                 model=response.model,
                 request_id=response.request_id,
                 stop_reason=response.raw_stop_reason,
@@ -372,7 +466,7 @@ class Agent:
         )
         return ToolResult.failure(code, message)
 
-    def _handle_call(self, state: SessionState, call: ToolCall) -> ToolResult:
+    def _handle_call(self, state: SessionState, call: ToolCall, index: int) -> ToolResult:
         validated = self.registry.validate(call.name, call.arguments)
         if isinstance(validated, ValidationFailure):
             self.recorder.emit(
@@ -380,9 +474,11 @@ class Agent:
                 tool_use_id=call.id, tool=call.name, stage="validation", allowed=False,
                 reason=validated.code, detail=validated.message,
             )  # fmt: skip
-            return self._reject(
+            result = self._reject(
                 state, call, RejectionCategory.VALIDATION, validated.code, validated.message
             )
+            state.batch_finished.add(index)
+            return result
 
         decision = self.registry.authorize(validated)
         self.recorder.emit(
@@ -390,19 +486,23 @@ class Agent:
             tool=call.name, stage="access_policy", **decision.to_trace(),
         )  # fmt: skip
         if not decision.allowed:
-            return self._reject(
+            result = self._reject(
                 state, call, RejectionCategory.POLICY, decision.reason,
                 f"access denied by harness policy: {decision.reason}"
                 + (f" ({decision.detail})" if decision.detail else ""),
             )  # fmt: skip
+            state.batch_finished.add(index)
+            return result
 
         self.recorder.emit(
             EventType.TOOL_EXECUTION_STARTED, iteration=state.steps, tool_use_id=call.id,
             tool=call.name, path=decision.relative_path,
         )  # fmt: skip
+        state.batch_started.add(index)
         t0 = time.monotonic()
         result = self.registry.execute(validated, decision)
         state.tool_calls_executed += 1
+        state.batch_finished.add(index)
         state.executed_by_tool[call.name] += 1
         if not result.ok:
             state.tool_failures += 1
@@ -422,6 +522,23 @@ class Agent:
         self.recorder.emit(EventType.TOOL_EXECUTION_COMPLETED, **event)
         return result
 
+    def _abort_pending(self, state: SessionState) -> None:
+        """Account for calls left unfinished when the run stopped mid-batch."""
+        reason = state.termination_reason.value if state.termination_reason else "unknown"
+        for index, call in enumerate(state.batch):
+            if index in state.batch_finished:
+                continue
+            started = index in state.batch_started
+            if started:
+                state.tool_calls_aborted_started += 1
+            else:
+                state.tool_calls_aborted_not_started += 1
+            self.recorder.emit(
+                EventType.TOOL_EXECUTION_ABORTED, iteration=state.steps, tool_use_id=call.id,
+                tool=call.name, started=started, reason=reason,
+            )  # fmt: skip
+        state.batch = []
+
     # ------------------------------------------------------------------ helpers
 
     def _budget(
@@ -440,17 +557,24 @@ class Agent:
         started_wall: datetime,
         duration: float,
         final_path: Path | None,
+        provenance: dict[str, Any],
+        tool_schemas_sha256: str,
+        tool_schemas_path: Path | None,
     ) -> dict[str, Any]:
         assert state.termination_reason is not None  # noqa: S101 - type narrowing
         run_dir = self.recorder.run_dir
         return {
             "run_id": state.run_id,
-            "harness_version": HARNESS_VERSION,
+            "harness_version": provenance["harness_version"],
+            "build": provenance,
             "started_at": started_wall.isoformat(timespec="seconds"),
             "duration_seconds": round(duration, 3),
             "termination_reason": state.termination_reason.value,
             "termination_detail": state.termination_detail,
+            "termination_semantics": TERMINATION_SEMANTICS,
+            "task_outcome": TASK_OUTCOME_NOT_EVALUATED,
             "provider": self.provider.name,
+            "provider_transmits_externally": provider_transmits_externally(self.provider),
             "model_configured": self.provider.model,
             "models_reported": sorted(state.models_reported),
             "prompt": None if context is None else {
@@ -461,6 +585,8 @@ class Agent:
             },
             "config_sha256": self.config.fingerprint(),
             "exclusion_policy_version": EXCLUSION_POLICY_VERSION,
+            "tool_schemas_sha256": tool_schemas_sha256,
+            "tool_schemas_path": None if tool_schemas_path is None else str(tool_schemas_path),
             "repository": {
                 "project": self.config.project.name,
                 "classification": self.config.repository.classification.value,
@@ -468,6 +594,8 @@ class Agent:
             },
             "transmission_authorized": self.transmission_authorized,
             "search_backend": self.registry.search_backend(),
+            "search_backend_version": self.registry.search_backend_version(),
+            "marker_ids": sorted(self.config.tracing.markers),
             "model_turns": state.steps,
             "model_requests": state.model_requests,
             "model_request_retries": state.retries,
@@ -475,7 +603,11 @@ class Agent:
                 "proposed": state.tool_calls_proposed,
                 "executed": state.tool_calls_executed,
                 "rejected": state.tool_calls_rejected,
+                "aborted": state.tool_calls_aborted,
+                "aborted_started": state.tool_calls_aborted_started,
+                "aborted_not_started": state.tool_calls_aborted_not_started,
                 "failed": state.tool_failures,
+                "accounting_invariant_holds": state.accounting_invariant_holds,
                 "rejected_by_reason": dict(state.rejected_by_reason),
                 "proposed_by_tool": dict(state.proposed_by_tool),
                 "executed_by_tool": dict(state.executed_by_tool),

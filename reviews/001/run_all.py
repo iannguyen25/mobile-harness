@@ -21,8 +21,14 @@ env = dict(os.environ, PYTHONPATH=str(project / "src"))
 results = {}
 for case in CASES:
     try:
-        done = subprocess.run([str(python), str(HERE / "repro.py"), case], capture_output=True,
-                              text=True, timeout=timeout, env=env, cwd=str(project))
+        done = subprocess.run(
+            [str(python), str(HERE / "repro.py"), case],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            cwd=str(project),
+        )
         line = (done.stdout.strip().splitlines() or [""])[-1]
         try:
             results[case] = json.loads(line)

@@ -26,7 +26,8 @@ from harness.tracing.redact import sanitize
 class EventType:
     RUN_STARTED = "run_started"
     CONTEXT_CONSTRUCTED = "context_constructed"
-    MODEL_REQUEST_STARTED = "model_request_started"
+    MODEL_REQUEST_PREPARED = "model_request_prepared"  # V0.1.1: once per turn
+    MODEL_REQUEST_STARTED = "model_request_started"  # once per attempt
     MODEL_RESPONSE_RECEIVED = "model_response_received"
     MODEL_REQUEST_RETRY = "model_request_retry"
     TOOL_CALL_PROPOSED = "tool_call_proposed"
@@ -34,6 +35,7 @@ class EventType:
     TOOL_EXECUTION_STARTED = "tool_execution_started"
     TOOL_EXECUTION_COMPLETED = "tool_execution_completed"
     TOOL_EXECUTION_REJECTED = "tool_execution_rejected"
+    TOOL_EXECUTION_ABORTED = "tool_execution_aborted"  # V0.1.1
     ERROR_ENCOUNTERED = "error_encountered"
     BUDGET_EXCEEDED = "budget_exceeded"
     RUN_COMPLETED = "run_completed"

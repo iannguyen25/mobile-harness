@@ -27,6 +27,7 @@ import yaml
 from harness.providers.base import (
     ModelRequest,
     ModelResponse,
+    PreparedRequest,
     ProviderError,
     ProviderErrorKind,
     StopReason,
@@ -37,6 +38,7 @@ from harness.providers.base import (
 
 class MockProvider:
     name = "mock"
+    transmits_externally = False  # scripted, in-process; nothing leaves the machine
 
     def __init__(self, steps: list[dict[str, Any]], model: str = "mock-scripted") -> None:
         self.model = model
@@ -52,7 +54,24 @@ class MockProvider:
             raise ValueError(f"mock script {path} must contain a list of steps")
         return cls(steps)
 
-    def complete(self, request: ModelRequest) -> ModelResponse:
+    def prepare(self, request: ModelRequest) -> PreparedRequest:
+        # Same payload shape as the Anthropic provider, so delivery evidence is comparable.
+        params: dict[str, Any] = {
+            "model": self.model,
+            "max_tokens": request.max_output_tokens,
+            "system": request.system,
+            "messages": list(request.messages),
+            "tools": request.tools,
+        }
+        return PreparedRequest(request=request, params=params)
+
+    def complete(self, prepared: PreparedRequest) -> ModelResponse:
+        request = ModelRequest(
+            system=prepared.params["system"],
+            messages=prepared.params["messages"],
+            tools=prepared.params["tools"],
+            max_output_tokens=prepared.params["max_tokens"],
+        )
         # Deep copy so later in-place mutation of history cannot alter what was recorded.
         self.requests.append(copy.deepcopy(request))
         if self._index >= len(self._steps):

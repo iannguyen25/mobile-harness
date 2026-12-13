@@ -18,8 +18,60 @@ SECRET = "MOCK_SECRET_DO_NOT_LEAK_test"
 OUTSIDE = "OUTSIDE_MARKER_do_not_read"
 
 HAS_RG = find_ripgrep() is not None
-SEARCH_BACKENDS = ["python", pytest.param("ripgrep", marks=pytest.mark.skipif(
-    not HAS_RG, reason="ripgrep (rg) not installed"))]  # fmt: skip
+# HARNESS_REQUIRE_RG=1: ripgrep coverage is mandatory. Tests marked `requires_ripgrep` are then
+# never skipped for a missing rg (they fail instead), and the session fails if any of them was
+# skipped or none ran. Unrelated skips are not affected.
+REQUIRE_RG = os.environ.get("HARNESS_REQUIRE_RG") == "1"
+RG_MARKS = [
+    pytest.mark.requires_ripgrep,
+    pytest.mark.skipif(not HAS_RG and not REQUIRE_RG, reason="ripgrep (rg) not installed"),
+]
+SEARCH_BACKENDS = ["python", pytest.param("ripgrep", marks=RG_MARKS)]
+
+_RG_NODEIDS: set[str] = set()
+_RG_OUTCOMES: dict[str, str] = {}
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    _RG_NODEIDS.update(i.nodeid for i in items if i.get_closest_marker("requires_ripgrep"))
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    if report.nodeid not in _RG_NODEIDS:
+        return
+    if report.skipped:
+        _RG_OUTCOMES[report.nodeid] = "skipped"
+    elif report.failed:
+        _RG_OUTCOMES[report.nodeid] = "failed"
+    elif report.when == "call" and report.nodeid not in _RG_OUTCOMES:
+        _RG_OUTCOMES[report.nodeid] = "passed"
+
+
+def _rg_coverage_problem() -> str | None:
+    if not REQUIRE_RG:
+        return None
+    if not _RG_NODEIDS:
+        return "no ripgrep-coverage tests were collected"
+    not_passed = sorted(n for n in _RG_NODEIDS if _RG_OUTCOMES.get(n) != "passed")
+    if not_passed:
+        return f"{len(not_passed)} of {len(_RG_NODEIDS)} ripgrep-coverage tests did not pass"
+    return None
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    passed = sum(v == "passed" for v in _RG_OUTCOMES.values())
+    terminalreporter.write_line(
+        f"ripgrep coverage: {passed}/{len(_RG_NODEIDS)} passed "
+        f"(HARNESS_REQUIRE_RG={'1' if REQUIRE_RG else 'unset'}, rg on PATH: {HAS_RG})"
+    )
+    problem = _rg_coverage_problem()
+    if problem:
+        terminalreporter.write_line(f"HARNESS_REQUIRE_RG=1: FAIL - {problem}", red=True)
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    if _rg_coverage_problem() and session.exitstatus == 0:
+        session.exitstatus = 1
 
 
 def _write(path: Path, text: str | bytes) -> None:

@@ -22,12 +22,20 @@ class TerminationReason(StrEnum):
     PROVIDER_ERROR = "provider_error"
     INTERRUPTED = "interrupted"
     INTERNAL_ERROR = "internal_error"
+    # V0.1.1: an external provider was supplied without operator authorization (core check).
+    TRANSMISSION_NOT_AUTHORIZED = "transmission_not_authorized"
+
+
+# Loop termination describes how the agent loop ended. It says nothing about whether the
+# investigation is correct; no task-outcome evaluation exists in the harness (V0.1.1).
+TASK_OUTCOME_NOT_EVALUATED = "not_evaluated"
 
 
 class RejectionCategory(StrEnum):
     VALIDATION = "validation"  # unknown tool, malformed arguments
     POLICY = "policy"  # access policy denied
     BUDGET = "budget"  # tool-call or token budget exhausted before execution
+    RESPONSE_STATE = "response_state"  # tool_use blocks in a response whose stop_reason != tool_use
 
 
 @dataclass
@@ -41,6 +49,14 @@ class SessionState:
     tool_calls_executed: int = 0
     tool_calls_rejected: int = 0
     tool_failures: int = 0  # executed, but the tool returned ok=false
+    # Proposed calls neither executed nor rejected because the run stopped mid-batch
+    # (operator interrupt or internal error). Split by whether execution had started.
+    tool_calls_aborted_started: int = 0
+    tool_calls_aborted_not_started: int = 0
+    # Calls of the batch currently being processed, by position: finished / execution started.
+    batch: list[Any] = field(default_factory=list)
+    batch_finished: set[int] = field(default_factory=set)
+    batch_started: set[int] = field(default_factory=set)
     rejected_by_reason: Counter[str] = field(default_factory=Counter)
     proposed_by_tool: Counter[str] = field(default_factory=Counter)
     executed_by_tool: Counter[str] = field(default_factory=Counter)
@@ -54,6 +70,17 @@ class SessionState:
     final_text: str | None = None
     termination_reason: TerminationReason | None = None
     termination_detail: str = ""
+
+    @property
+    def tool_calls_aborted(self) -> int:
+        return self.tool_calls_aborted_started + self.tool_calls_aborted_not_started
+
+    @property
+    def accounting_invariant_holds(self) -> bool:
+        """proposed = executed + rejected + aborted (defined for finalised runs)."""
+        return self.tool_calls_proposed == (
+            self.tool_calls_executed + self.tool_calls_rejected + self.tool_calls_aborted
+        )
 
     @property
     def tokens_used(self) -> int:

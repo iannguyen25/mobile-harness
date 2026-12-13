@@ -59,6 +59,8 @@ def test_successful_multi_step_investigation(config, tmp_path) -> None:
     assert result.final_text == FINAL
     assert result.summary["tool_calls"] == {
         "proposed": 2, "executed": 2, "rejected": 0, "failed": 0, "rejected_by_reason": {},
+        "aborted": 0, "aborted_started": 0, "aborted_not_started": 0,
+        "accounting_invariant_holds": True,
         "proposed_by_tool": {"search_code": 1, "read_file": 1},
         "executed_by_tool": {"search_code": 1, "read_file": 1},
     }  # fmt: skip

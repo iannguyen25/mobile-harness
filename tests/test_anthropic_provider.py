@@ -74,7 +74,7 @@ def test_client_retries_disabled_and_timeout_set() -> None:
 
 def test_request_shape() -> None:
     provider, fake = provider_with(make_message())
-    provider.complete(REQUEST)
+    provider.complete(provider.prepare(REQUEST))
     assert fake.kwargs is not None
     assert fake.kwargs["model"] == "claude-opus-5-5"
     assert fake.kwargs["max_tokens"] == 4096
@@ -87,14 +87,14 @@ def test_request_shape() -> None:
 
 def test_effort_omitted_when_unset() -> None:
     provider, fake = provider_with(make_message(), effort=None)
-    provider.complete(REQUEST)
+    provider.complete(provider.prepare(REQUEST))
     assert "output_config" not in (fake.kwargs or {})
 
 
 def test_response_parsing_preserves_blocks_and_ids() -> None:
     message = make_message()
     provider, _ = provider_with(message)
-    response = provider.complete(REQUEST)
+    response = provider.complete(provider.prepare(REQUEST))
     assert response.stop_reason == StopReason.TOOL_USE
     assert [(c.id, c.name, c.arguments) for c in response.tool_calls] == [
         ("toolu_1", "read_file", {"path": "a"}),
@@ -118,7 +118,7 @@ def test_stop_reason_mapping(raw: str, expected: StopReason) -> None:
     provider, _ = provider_with(
         make_message(stop_reason=raw, content=[{"type": "text", "text": "x"}])
     )
-    assert provider.complete(REQUEST).stop_reason == expected
+    assert provider.complete(provider.prepare(REQUEST)).stop_reason == expected
 
 
 def _status_error(cls: type[anthropic.APIStatusError], status: int) -> anthropic.APIStatusError:
@@ -141,7 +141,7 @@ def _status_error(cls: type[anthropic.APIStatusError], status: int) -> anthropic
 def test_status_error_classification(error, kind, status) -> None:
     provider, _ = provider_with(error)
     with pytest.raises(ProviderError) as info:
-        provider.complete(REQUEST)
+        provider.complete(provider.prepare(REQUEST))
     assert info.value.kind == kind
     assert info.value.status == status
     assert "SECRETSHOULDNOTLEAK" not in str(info.value)  # SDK message text is not propagated
@@ -151,12 +151,12 @@ def test_timeout_and_connection_errors() -> None:
     request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
     provider, _ = provider_with(anthropic.APITimeoutError(request))
     with pytest.raises(ProviderError) as info:
-        provider.complete(REQUEST)
+        provider.complete(provider.prepare(REQUEST))
     assert info.value.kind == ProviderErrorKind.TIMEOUT and info.value.retryable
 
     provider, _ = provider_with(anthropic.APIConnectionError(request=request))
     with pytest.raises(ProviderError) as info:
-        provider.complete(REQUEST)
+        provider.complete(provider.prepare(REQUEST))
     assert info.value.kind == ProviderErrorKind.TRANSIENT and info.value.retryable
 
 
@@ -203,8 +203,10 @@ def test_agent_loop_over_real_sdk_with_mock_transport(config, tmp_path, monkeypa
     registry = ToolRegistry.default(
         ToolContext(AccessPolicy(config.repository.path), config.tools), "python"
     )
+    # V0.1.1: the core refuses external providers unless transmission is authorized.
     agent = Agent(config, provider, registry, TraceRecorder("sdk-run", tmp_path / "runs"),
-                  sleep=lambda _s: None, record_repo_revision=False)  # fmt: skip
+                  sleep=lambda _s: None, record_repo_revision=False,
+                  transmission_authorized=True)  # fmt: skip
     result = agent.run("task")
 
     assert result.termination_reason == TerminationReason.COMPLETED

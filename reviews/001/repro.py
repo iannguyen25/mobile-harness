@@ -78,8 +78,11 @@ def h001_search_dir_with_fifo(backend):
     os.mkfifo(root / "lib" / "pipe.dart")
     t0 = time.monotonic()
     res = call(registry(root, backend), "search_code", {"query": "class"})
-    out(case=f"h001_search_dir_with_fifo_{backend}", result=res,
-        seconds=round(time.monotonic() - t0, 2))
+    out(
+        case=f"h001_search_dir_with_fifo_{backend}",
+        result=res,
+        seconds=round(time.monotonic() - t0, 2),
+    )
 
 
 # ------------------------------------------------------------------ HARNESS-002
@@ -123,9 +126,13 @@ def h002_matrix(backend):
     files = {}
     for m in res.get("matches", []):
         files[m["path"]] = files.get(m["path"], 0) + 1
-    out(case=f"h002_matrix_{backend}", dir_search=dict(sorted(files.items())),
-        explicit_file_search=explicit, nul_at_20k_matches=r.get("returned"),
-        backend=res.get("backend"))
+    out(
+        case=f"h002_matrix_{backend}",
+        dir_search=dict(sorted(files.items())),
+        explicit_file_search=explicit,
+        nul_at_20k_matches=r.get("returned"),
+        backend=res.get("backend"),
+    )
 
 
 def h002_limit(backend):
@@ -133,10 +140,14 @@ def h002_limit(backend):
     (root / "lib" / "many.txt").write_text("NEEDLE\n" * 50)
     (root / "lib" / "z.txt").write_text("NEEDLE\n")
     reg = registry(root, backend, max_search_results=10)
-    out(case=f"h002_limit_{backend}",
-        exact=_lim(call(reg, "search_code", {"query": "NEEDLE", "path": "lib/z.txt", "max_results": 1})),
+    out(
+        case=f"h002_limit_{backend}",
+        exact=_lim(
+            call(reg, "search_code", {"query": "NEEDLE", "path": "lib/z.txt", "max_results": 1})
+        ),
         over=_lim(call(reg, "search_code", {"query": "NEEDLE", "max_results": 5})),
-        capped=_lim(call(reg, "search_code", {"query": "NEEDLE", "max_results": 500})))
+        capped=_lim(call(reg, "search_code", {"query": "NEEDLE", "max_results": 500})),
+    )
 
 
 def _lim(r):
@@ -150,9 +161,13 @@ def h002_timeout_flags(backend):
     reg = registry(root, backend, timeout_seconds=0.05, max_search_results=1000)
     t0 = time.monotonic()
     res = call(reg, "search_code", {"query": "NEEDLE", "max_results": 1000})
-    out(case=f"h002_timeout_flags_{backend}", returned=res.get("returned"),
-        truncated=res.get("truncated"), timed_out=res.get("timed_out"),
-        seconds=round(time.monotonic() - t0, 2))
+    out(
+        case=f"h002_timeout_flags_{backend}",
+        returned=res.get("returned"),
+        truncated=res.get("truncated"),
+        timed_out=res.get("timed_out"),
+        seconds=round(time.monotonic() - t0, 2),
+    )
 
 
 # ------------------------------------------------------------------ HARNESS-003
@@ -168,21 +183,41 @@ def _agent(root: Path, provider, tmp: Path, **agent_kw):
     from harness.tracing import TraceRecorder
 
     cfg_path = tmp / "w.yaml"
-    cfg_path.write_text(yaml.safe_dump({
-        "project": {"name": "synthetic", "type": "flutter_package"},
-        "repository": {"path": str(root), "access": "read_only", "classification": "synthetic"},
-        "agent": {"provider": "mock", "model": "x", "max_steps": 5, "max_tool_calls": 10,
-                  "max_output_tokens_per_request": 1024, "max_total_tokens": 100000,
-                  "retry_base_delay_seconds": 0, "max_retries": 0},
-        "tools": {"max_file_size_kb": 256, "max_read_lines": 400, "max_search_results": 100,
-                  "timeout_seconds": 3},
-        "tracing": {"enabled": True, "output_directory": str(tmp / "runs")},
-    }))
+    cfg_path.write_text(
+        yaml.safe_dump(
+            {
+                "project": {"name": "synthetic", "type": "flutter_package"},
+                "repository": {
+                    "path": str(root),
+                    "access": "read_only",
+                    "classification": "synthetic",
+                },
+                "agent": {
+                    "provider": "mock",
+                    "model": "x",
+                    "max_steps": 5,
+                    "max_tool_calls": 10,
+                    "max_output_tokens_per_request": 1024,
+                    "max_total_tokens": 100000,
+                    "retry_base_delay_seconds": 0,
+                    "max_retries": 0,
+                },
+                "tools": {
+                    "max_file_size_kb": 256,
+                    "max_read_lines": 400,
+                    "max_search_results": 100,
+                    "timeout_seconds": 3,
+                },
+                "tracing": {"enabled": True, "output_directory": str(tmp / "runs")},
+            }
+        )
+    )
     cfg = load_config(cfg_path)
     reg = ToolRegistry.default(ToolContext(AccessPolicy(cfg.repository.path), cfg.tools), "python")
     rec = TraceRecorder("r", tmp / "runs")
-    return Agent(cfg, provider, reg, rec, sleep=lambda s: None, record_repo_revision=False,
-                 **agent_kw), rec
+    return Agent(
+        cfg, provider, reg, rec, sleep=lambda s: None, record_repo_revision=False, **agent_kw
+    ), rec
 
 
 def h003_programmatic_authorization():
@@ -194,9 +229,13 @@ def h003_programmatic_authorization():
     provider.name = "anthropic"  # stands in for an external provider; no network involved
     agent, _ = _agent(root, provider, tmp, transmission_authorized=False)
     result = agent.run("task")
-    out(case="h003_programmatic_authorization", provider_name=provider.name,
-        transmission_authorized=False, model_requests_made=len(provider.requests),
-        termination=str(result.termination_reason))
+    out(
+        case="h003_programmatic_authorization",
+        provider_name=provider.name,
+        transmission_authorized=False,
+        model_requests_made=len(provider.requests),
+        termination=str(result.termination_reason),
+    )
 
 
 def h003_output_sanitization():
@@ -206,19 +245,27 @@ def h003_output_sanitization():
     root = tmp_repo()
     (root / "lib" / "config.dart").write_text(f"const apiKey = '{secret}';\n")
     tmp = Path(tempfile.mkdtemp())
-    provider = MockProvider([
-        {"tool_calls": [{"id": "t1", "name": "read_file", "input": {"path": "lib/config.dart"}}]},
-        {"stop_reason": "end_turn", "text": f"Found key {secret}"},
-    ])
+    provider = MockProvider(
+        [
+            {
+                "tool_calls": [
+                    {"id": "t1", "name": "read_file", "input": {"path": "lib/config.dart"}}
+                ]
+            },
+            {"stop_reason": "end_turn", "text": f"Found key {secret}"},
+        ]
+    )
     agent, rec = _agent(root, provider, tmp, transmission_authorized=True)
     result = agent.run("task")
     run_dir = result.run_dir
     sent = json.dumps([r.messages for r in provider.requests], default=str)
-    out(case="h003_output_sanitization",
+    out(
+        case="h003_output_sanitization",
         secret_in_model_payload=secret in sent,
         secret_in_events_jsonl=secret in (run_dir / "events.jsonl").read_text(),
         secret_in_final_response_md=secret in (run_dir / "final_response.md").read_text(),
-        secret_in_summary_json=secret in (run_dir / "summary.json").read_text())
+        secret_in_summary_json=secret in (run_dir / "summary.json").read_text(),
+    )
 
 
 def h003_summary_vs_events():
@@ -230,10 +277,12 @@ def h003_summary_vs_events():
     provider = MockProvider([{"error": {"kind": "fatal", "message": f"bad key {secret}"}}])
     agent, _ = _agent(root, provider, tmp, transmission_authorized=True)
     result = agent.run("task")
-    out(case="h003_summary_vs_events",
+    out(
+        case="h003_summary_vs_events",
         secret_in_events_jsonl=secret in (result.run_dir / "events.jsonl").read_text(),
         secret_in_summary_json=secret in (result.run_dir / "summary.json").read_text(),
-        secret_in_returned_summary=secret in json.dumps(result.summary))
+        secret_in_returned_summary=secret in json.dumps(result.summary),
+    )
 
 
 # ------------------------------------------------------------------ HARNESS-004
@@ -268,8 +317,12 @@ def h005_regex_backtracking():
     reg = registry(root, "python", timeout_seconds=1)
     t0 = time.monotonic()
     res = call(reg, "search_code", {"query": "(a+)+$", "regex": True, "path": "lib/evil.txt"})
-    out(case="h005_regex_backtracking", configured_timeout=1, result=res,
-        seconds=round(time.monotonic() - t0, 2))
+    out(
+        case="h005_regex_backtracking",
+        configured_timeout=1,
+        result=res,
+        seconds=round(time.monotonic() - t0, 2),
+    )
 
 
 def h005_enumeration():
@@ -282,9 +335,14 @@ def h005_enumeration():
     reg = registry(root, "python", timeout_seconds=0.01)
     t0 = time.monotonic()
     res = call(reg, "search_code", {"query": "NOPE"})
-    out(case="h005_enumeration", configured_timeout=0.01, files=20000,
-        seconds=round(time.monotonic() - t0, 2), timed_out=res.get("timed_out"),
-        truncated=res.get("truncated"))
+    out(
+        case="h005_enumeration",
+        configured_timeout=0.01,
+        files=20000,
+        seconds=round(time.monotonic() - t0, 2),
+        timed_out=res.get("timed_out"),
+        truncated=res.get("truncated"),
+    )
 
 
 # ------------------------------------------------------------------ HARNESS-006
@@ -320,8 +378,11 @@ def h006_interrupt_during_batch():
 
     agent.registry.execute = flaky
     result = agent.run("task")
-    out(case="h006_interrupt_during_batch", termination=str(result.termination_reason),
-        **_counts(result))
+    out(
+        case="h006_interrupt_during_batch",
+        termination=str(result.termination_reason),
+        **_counts(result),
+    )
 
 
 def h006_stop_reason(stop):
@@ -329,13 +390,22 @@ def h006_stop_reason(stop):
 
     root = tmp_repo()
     tmp = Path(tempfile.mkdtemp())
-    provider = MockProvider([{"stop_reason": stop, "tool_calls": _batch(2), "text": "t"},
-                             {"stop_reason": "end_turn", "text": "x"}])
+    provider = MockProvider(
+        [
+            {"stop_reason": stop, "tool_calls": _batch(2), "text": "t"},
+            {"stop_reason": "end_turn", "text": "x"},
+        ]
+    )
     agent, rec = _agent(root, provider, tmp, transmission_authorized=True)
     result = agent.run("task")
     started = sum(e["event_type"] == "tool_execution_started" for e in rec.events)
-    out(case=f"h006_stop_{stop}_with_tool_calls", termination=str(result.termination_reason),
-        tools_actually_started=started, model_requests=len(provider.requests), **_counts(result))
+    out(
+        case=f"h006_stop_{stop}_with_tool_calls",
+        termination=str(result.termination_reason),
+        tools_actually_started=started,
+        model_requests=len(provider.requests),
+        **_counts(result),
+    )
 
 
 def h006_internal_error_mid_batch():
@@ -356,8 +426,11 @@ def h006_internal_error_mid_batch():
 
     agent.registry.authorize = broken  # registry.authorize itself catches Exception; patch above it
     result = agent.run("task")
-    out(case="h006_internal_error_mid_batch", termination=str(result.termination_reason),
-        **_counts(result))
+    out(
+        case="h006_internal_error_mid_batch",
+        termination=str(result.termination_reason),
+        **_counts(result),
+    )
 
 
 CASES = {

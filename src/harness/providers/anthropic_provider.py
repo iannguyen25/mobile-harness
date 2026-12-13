@@ -21,6 +21,7 @@ import anthropic
 from harness.providers.base import (
     ModelRequest,
     ModelResponse,
+    PreparedRequest,
     ProviderError,
     ProviderErrorKind,
     StopReason,
@@ -39,6 +40,7 @@ _STOP_MAP = {
 
 class AnthropicProvider:
     name = "anthropic"
+    transmits_externally = True
 
     def __init__(
         self,
@@ -52,18 +54,21 @@ class AnthropicProvider:
         extra: dict[str, Any] = {"http_client": http_client} if http_client is not None else {}
         self._client = anthropic.Anthropic(timeout=timeout_seconds, max_retries=0, **extra)
 
-    def complete(self, request: ModelRequest) -> ModelResponse:
-        kwargs: dict[str, Any] = {
+    def prepare(self, request: ModelRequest) -> PreparedRequest:
+        params: dict[str, Any] = {
             "model": self.model,
             "max_tokens": request.max_output_tokens,
             "system": request.system,
-            "messages": request.messages,
+            "messages": list(request.messages),  # snapshot of the history at this turn
             "tools": request.tools,
         }
         if self.effort:
-            kwargs["output_config"] = {"effort": self.effort}
+            params["output_config"] = {"effort": self.effort}
+        return PreparedRequest(request=request, params=params)
+
+    def complete(self, prepared: PreparedRequest) -> ModelResponse:
         try:
-            message = self._client.messages.create(**kwargs)
+            message = self._client.messages.create(**prepared.params)
         except anthropic.APITimeoutError as exc:  # subclass of APIConnectionError: check first
             raise ProviderError(ProviderErrorKind.TIMEOUT, "request timed out") from exc
         except anthropic.APIConnectionError as exc:

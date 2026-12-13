@@ -109,10 +109,39 @@ class ToolsConfig(_Strict):
         return value
 
 
+_MARKER_ID = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+
+
 class TracingConfig(_Strict):
     enabled: bool = True
     output_directory: Path = Path("runs")
     store_source_content: bool = False
+    # Delivery-evidence markers (V0.1.1): identifier -> literal text. Each prepared request
+    # records which identifiers occur in the tool results it delivers and in its other content.
+    # Values are never written to traces; only identifiers and presence are.
+    markers: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("markers")
+    @classmethod
+    def _validate_markers(cls, value: dict[str, str]) -> dict[str, str]:
+        if len(value) > 20:
+            raise ValueError("at most 20 markers")
+        for marker_id, text in value.items():
+            if not _MARKER_ID.match(marker_id):
+                raise ValueError(
+                    f"invalid marker id {marker_id!r}: lowercase letters, digits, '_', "
+                    "max 40 chars, starting with a letter"
+                )
+            # Values are matched against JSON text; reject characters JSON would escape.
+            # The error message never includes the value itself.
+            if not (1 <= len(text) <= 200):
+                raise ValueError(f"marker {marker_id!r}: value must be 1-200 characters")
+            if any(ord(c) < 32 or c in '"\\' for c in text):
+                raise ValueError(
+                    f"marker {marker_id!r}: value must not contain control characters, "
+                    "double quotes or backslashes"
+                )
+        return value
 
 
 class WorkspaceConfig(_Strict):

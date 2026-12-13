@@ -2,7 +2,16 @@
 
 Conversation history uses the Anthropic Messages wire shape (role + content blocks), which
 is the only provider implemented in V0.1. A future provider translates to/from this shape
-inside its own `complete()`; the agent loop does not change.
+inside its own `prepare()`/`complete()`; the agent loop does not change.
+
+Each model turn is split in two steps (V0.1.1) so the trace can describe what is actually
+transmitted, not what the loop intended to send:
+
+    prepare(request)  -> PreparedRequest   exact provider payload, built once per turn
+    complete(prepared) -> ModelResponse     one attempt; retried attempts reuse the same payload
+
+`transmits_externally` declares whether `complete()` sends data outside this process. The agent
+treats any provider that does not declare `False` as external (fail-closed).
 
 `ModelResponse.assistant_content` is opaque to the loop: it is appended back to history
 verbatim so provider-specific blocks (e.g. thinking blocks with signatures) are preserved
@@ -59,6 +68,18 @@ class ModelRequest:
 
 
 @dataclass(frozen=True)
+class PreparedRequest:
+    """The exact payload a provider will hand to its transport, built once per turn.
+
+    `params` is provider-specific. For both built-in providers it is the keyword arguments of
+    the Anthropic Messages API call (`model`, `max_tokens`, `system`, `messages`, `tools`, ...).
+    """
+
+    request: ModelRequest
+    params: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class ModelResponse:
     stop_reason: StopReason
     raw_stop_reason: str | None
@@ -91,7 +112,17 @@ class ProviderError(Exception):
 class LLMProvider(Protocol):
     name: str
     model: str
+    transmits_externally: bool
 
-    def complete(self, request: ModelRequest) -> ModelResponse:
-        """One model request. Raises ProviderError; never retries internally."""
+    def prepare(self, request: ModelRequest) -> PreparedRequest:
+        """Build the exact outgoing payload. Must not perform I/O."""
         ...
+
+    def complete(self, prepared: PreparedRequest) -> ModelResponse:
+        """One model request attempt. Raises ProviderError; never retries internally."""
+        ...
+
+
+def provider_transmits_externally(provider: object) -> bool:
+    """Fail-closed: only an explicit `transmits_externally = False` counts as local."""
+    return getattr(provider, "transmits_externally", True) is not False

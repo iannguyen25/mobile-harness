@@ -83,7 +83,9 @@ def _display(event: dict[str, Any]) -> None:
                 f"run [bold]{event['run_id']}[/]\nprovider={event['provider']} "
                 f"model={event['model']} search={event['search_backend']}\n"
                 f"classification={event['repository_classification']} "
-                f"transmission_authorized={event['transmission_authorized']}",
+                f"transmission_authorized={event['transmission_authorized']}\n"
+                f"tool_schemas_sha256={str(event.get('tool_schemas_sha256'))[:16]}… "
+                f"search_backend_version={event.get('search_backend_version')}",
                 title=f"Tasco Engineering Harness v{event['harness_version']}",
             )
         )
@@ -111,6 +113,10 @@ def _display(event: dict[str, Any]) -> None:
         )
     elif et == EventType.TOOL_EXECUTION_REJECTED:
         console.print(f"{prefix}    [red]rejected[/] {event['category']}:{event['code']}")
+    elif et == EventType.TOOL_EXECUTION_ABORTED:
+        console.print(
+            f"{prefix}    [bold red]aborted[/] {event['tool']} started={event['started']}"
+        )
     elif et == EventType.ERROR_ENCOUNTERED:
         console.print(f"{prefix}[bold red]error[/] {event.get('stage')}: {event.get('message')}")
     elif et == EventType.MODEL_REQUEST_RETRY:
@@ -210,7 +216,9 @@ def _print_summary(summary: dict[str, Any]) -> None:
     table = Table(title=f"Run summary — {summary['run_id']}", show_header=False)
     reason = summary["termination_reason"]
     colour = "green" if reason == "completed" else "red"
-    table.add_row("termination", f"[{colour}]{reason}[/] {summary['termination_detail']}")
+    # Loop termination is not task success; summaries from v0.1.0 lack task_outcome.
+    table.add_row("loop termination", f"[{colour}]{reason}[/] {summary['termination_detail']}")
+    table.add_row("task outcome", str(summary.get("task_outcome", "not recorded (pre-0.1.1)")))
     table.add_row("duration", f"{summary['duration_seconds']}s")
     table.add_row(
         "model", f"{summary['provider']} / {', '.join(summary['models_reported']) or '-'}"
@@ -223,7 +231,7 @@ def _print_summary(summary: dict[str, Any]) -> None:
     table.add_row(
         "tool calls",
         f"proposed={tc['proposed']} executed={tc['executed']} rejected={tc['rejected']} "
-        f"failed={tc['failed']}",
+        f"aborted={tc.get('aborted', 'n/a')} failed={tc['failed']}",
     )
     if tc["rejected_by_reason"]:
         table.add_row("rejections", json.dumps(tc["rejected_by_reason"]))
@@ -286,6 +294,11 @@ def _event_detail(ev: dict[str, Any]) -> str:
         return f"{ev['status']} {ev.get('error_code') or ''} {ev['result_chars']}c"
     if et == EventType.TOOL_EXECUTION_REJECTED:
         return f"{ev['category']}:{ev['code']}"
+    if et == EventType.TOOL_EXECUTION_ABORTED:
+        return f"started={ev['started']} reason={ev['reason']}"
+    if et == EventType.MODEL_REQUEST_PREPARED:
+        markers = ev.get("markers_in_tool_results")
+        return f"tool_results={ev['tool_result_ids']}" + (f" markers={markers}" if markers else "")
     if et == EventType.MODEL_RESPONSE_RECEIVED:
         return (
             f"stop={ev['stop_reason']} calls={ev['tool_calls']} "

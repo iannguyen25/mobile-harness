@@ -74,6 +74,7 @@ class SearchCodeTool:
         if backend == "ripgrep" and self._rg is None:
             raise RuntimeError("ripgrep backend requested but `rg` was not found on PATH")
         self.backend = "ripgrep" if self._rg else "python"
+        self.backend_version = _rg_version(self._rg) if self._rg else None
 
     def authorize(self, args: SearchCodeArgs, ctx: ToolContext) -> AccessDecision:  # type: ignore[override]
         return ctx.policy.check(args.path)
@@ -99,7 +100,7 @@ class SearchCodeTool:
             outcome = self._search_python(args, decision, ctx, limit)
         if isinstance(outcome, ToolResult):
             return outcome
-        matches, truncated, timed_out, dropped = outcome
+        matches, truncated, timed_out, dropped, non_utf8 = outcome
 
         data: dict[str, object] = {
             "query": args.query,
@@ -121,6 +122,7 @@ class SearchCodeTool:
             timed_out=timed_out,
             backend=self.backend,
             dropped_by_policy_recheck=dropped,
+            dropped_non_utf8=non_utf8,
         )
 
     # ------------------------------------------------------------------ ripgrep
@@ -153,7 +155,7 @@ class SearchCodeTool:
 
     def _search_rg(
         self, args: SearchCodeArgs, decision: AccessDecision, ctx: ToolContext, limit: int
-    ) -> ToolResult | tuple[list[dict[str, object]], bool, bool, int]:
+    ) -> ToolResult | tuple[list[dict[str, object]], bool, bool, int, int]:
         argv = self._rg_argv(args, decision, ctx)
         env = {"PATH": os.environ.get("PATH", ""), "LC_ALL": "C"}
         proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
@@ -174,7 +176,8 @@ class SearchCodeTool:
         timer.start()
         matches: list[dict[str, object]] = []
         truncated = False
-        dropped = 0
+        dropped = 0  # match path refused by the policy re-check (or outside the root)
+        non_utf8 = 0  # rg reported the path or line as non-UTF-8 bytes; not a policy decision
         read_bytes = 0
         try:
             assert proc.stdout is not None  # noqa: S101 - PIPE requested
@@ -196,7 +199,7 @@ class SearchCodeTool:
                 abs_path = data.get("path", {}).get("text")
                 line_text = data.get("lines", {}).get("text")
                 if abs_path is None or line_text is None:  # non-UTF-8 path or content
-                    dropped += 1
+                    non_utf8 += 1
                     continue
                 rel = _relativize(abs_path, ctx)
                 if rel is None or not ctx.policy.check(rel).allowed:
@@ -216,13 +219,14 @@ class SearchCodeTool:
             return ToolResult.failure(
                 "search_failed", (message[-1] if message else "ripgrep error")[:300]
             )
-        return matches, truncated, timed_out.is_set(), dropped
+        return matches, truncated, timed_out.is_set(), dropped, non_utf8
 
     # ------------------------------------------------------------------ python
 
     def _search_python(
         self, args: SearchCodeArgs, decision: AccessDecision, ctx: ToolContext, limit: int
-    ) -> tuple[list[dict[str, object]], bool, bool, int]:
+    ) -> tuple[list[dict[str, object]], bool, bool, int, int]:
+        # Non-UTF-8 files are skipped as binary by is_probably_binary, so non_utf8 is always 0.
         flags = 0 if args.case_sensitive else re.IGNORECASE
         pattern = re.compile(args.query if args.regex else re.escape(args.query), flags)
         deadline = time.monotonic() + ctx.limits.timeout_seconds
@@ -248,7 +252,7 @@ class SearchCodeTool:
         dropped = 0
         for rel in files:
             if time.monotonic() > deadline:
-                return matches, True, True, dropped
+                return matches, True, True, dropped, 0
             check = ctx.policy.check(rel)
             if not check.allowed or check.absolute_path is None:
                 dropped += 1
@@ -263,9 +267,21 @@ class SearchCodeTool:
             for number, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
                 if pattern.search(line):
                     if len(matches) >= limit:
-                        return matches, True, False, dropped
+                        return matches, True, False, dropped, 0
                     matches.append({"path": rel, "line": number, "text": _clip(line, ctx)})
-        return matches, False, False, dropped
+        return matches, False, False, dropped, 0
+
+
+def _rg_version(rg: str) -> str:
+    try:
+        done = subprocess.run(  # noqa: S603 - fixed argv
+            [rg, "--version"], capture_output=True, text=True, timeout=5, check=False,
+            env={"PATH": os.environ.get("PATH", ""), "LC_ALL": "C"},
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"unavailable ({type(exc).__name__})"
+    first = done.stdout.strip().splitlines()
+    return first[0] if done.returncode == 0 and first else f"unavailable (exit {done.returncode})"
 
 
 def _relativize(abs_path: str, ctx: ToolContext) -> str | None:

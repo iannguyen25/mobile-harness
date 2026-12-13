@@ -1,6 +1,6 @@
 [project]
 name = "tasco-harness"
-version = "0.1.0"
+version = "0.1.1"
 description = "Experimental single-agent, read-only code investigation harness (research use)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -31,6 +31,9 @@ packages = ["src/harness"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "requires_ripgrep: ripgrep backend coverage (mandatory when HARNESS_REQUIRE_RG=1)",
+]
 
 [tool.ruff]
 line-length = 100
@@ -45,3 +48,5 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S108", "E501"]
+# Review evidence scripts (reviews/001): same relaxations as tests, plus git/rg by name (S607).
+"reviews/**" = ["S101", "S105", "S108", "S607", "E501"]

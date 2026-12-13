@@ -54,6 +54,10 @@ class ToolRegistry:
         tool = self._tools.get("search_code")
         return getattr(tool, "backend", "n/a")
 
+    def search_backend_version(self) -> str | None:
+        tool = self._tools.get("search_code")
+        return getattr(tool, "backend_version", None)
+
     def api_schemas(self) -> list[dict[str, Any]]:
         """Provider-neutral tool definitions (name, description, JSON schema)."""
         schemas = []

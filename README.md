@@ -1,4 +1,4 @@
-# Tasco Engineering Harness — V0.1
+# Tasco Engineering Harness — V0.1.1
 
 An experimental, single-agent, **read-only code investigation harness**. It is a research environment for harness/context engineering, agent observability and evaluation. It is not a coding assistant.
 
@@ -48,7 +48,7 @@ uv run harness investigate --config configs/synthetic.yaml \
 
 ### Authorizing transmission of repository content
 
-Any non-mock provider receives file excerpts and search results from the configured repository. The harness refuses to start such a run unless `--authorize-transmission` is passed. This is an explicit, per-run operator decision, and it is recorded in the trace (`transmission_authorized`). Each config also declares `repository.classification: synthetic | proprietary`. Proprietary repositories print a warning even when authorized.
+Any non-mock provider receives file excerpts and search results from the configured repository. The harness refuses to start such a run unless `--authorize-transmission` is passed. Since V0.1.1 the agent core enforces this too: `Agent(..., transmission_authorized=False)` with an external provider ends with `transmission_not_authorized` before any request is prepared. This is an explicit, per-run operator decision, and it is recorded in the trace (`transmission_authorized`). Each config also declares `repository.classification: synthetic | proprietary`. Proprietary repositories print a warning even when authorized.
 
 To investigate the real module, copy `configs/workspace.example.yaml` to `configs/workspace.yaml` (git-ignored), set `repository.path`, and only then decide whether to pass `--authorize-transmission`.
 
@@ -61,17 +61,29 @@ To investigate the real module, copy `configs/workspace.example.yaml` to `config
 - `agent.max_steps` counts model turns, `max_tool_calls` counts *proposed* calls, and `max_total_tokens` is the token budget (see [ARCHITECTURE.md § Token budget](docs/ARCHITECTURE.md#token-budget)).
 - `tools.*` holds per-call limits. Model-requested limits above these are capped.
 - `tracing.store_source_content: false` (default) keeps tool result bodies out of traces.
+- `tracing.markers` (V0.1.1, optional): `{id: literal string}`. Per prepared model request, the trace records which marker **ids** were present in the exact tool-result content prepared for transmission, and which in other request content. Values are never stored. Presence is not evidence of model awareness. See [ARCHITECTURE.md § Delivery evidence](docs/ARCHITECTURE.md).
 
 ## Run output
 
 ```
 runs/<run_id>/
   events.jsonl        # one event per line (see ARCHITECTURE.md § Trace events)
-  summary.json        # counters, tokens, termination reason, hashes
+  summary.json        # counters, tokens, loop termination, task_outcome, build provenance, hashes
+  tool_schemas.json   # V0.1.1: exact tool schemas sent to the provider (hash in summary)
   final_response.md   # the model's final report (may quote source lines)
 ```
 
 Exit codes: `0` completed, `2` configuration/authorization error (no run started), `3` the run terminated for any reason other than `completed`.
+
+`termination_reason` describes how the **loop** ended. `completed` is not task success: every summary records `task_outcome: "not_evaluated"` (V0.1.1). Correctness is scored outside the harness.
+
+## Tests
+
+```bash
+uv run pytest                          # ripgrep tests skip if rg is not on PATH
+HARNESS_REQUIRE_RG=1 uv run pytest     # ripgrep coverage mandatory: missing/skipped rg tests fail the session
+uv run ruff check . && uv run ruff format --check .
+```
 
 ## Layout
 
@@ -86,6 +98,7 @@ src/harness/
   policy/                access policy (access.py) and exclusion list (exclusions.py)
   tracing/               JSONL recorder, redaction, repository revision
 prompts/system_v0.1.md   versioned system prompt (front matter: prompt_id, version)
-fixtures/                synthetic Flutter repo, out-of-scope sibling, mocked scenarios
+fixtures/                synthetic Flutter repo (injected), clean twin (V0.1.1), out-of-scope sibling, mocked scenarios
+configs/pilot_*.yaml     DRAFT synthetic pilot configs (V0.1.1; see docs/PILOT_PROTOCOL_DRAFT.md)
 examples/                sanitized traces from executed mocked runs
 ```
